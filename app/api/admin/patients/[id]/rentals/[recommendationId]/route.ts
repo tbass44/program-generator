@@ -23,6 +23,7 @@ type RentalRow = {
 };
 
 type UpdateRentalBody = {
+  productId?: unknown;
   status?: unknown;
   reason?: unknown;
   rentalStartedAt?: unknown;
@@ -292,6 +293,20 @@ export async function PATCH(
       return NextResponse.json({ error: 'Rental not found' }, { status: 404 });
     }
 
+    let productUpdate: { product_id?: string; category?: string } = {};
+    if (body.productId !== undefined) {
+      if (typeof body.productId !== 'string' || !isUuid(body.productId)) {
+        return NextResponse.json({ error: 'Invalid product id' }, { status: 400 });
+      }
+      const { data: product, error: productError } = await adminResult.supabaseAdmin
+        .from('products').select('id, category, status').eq('id', body.productId).maybeSingle();
+      if (productError) return NextResponse.json({ error: 'Failed to fetch product' }, { status: 500 });
+      if (!product || product.status !== 'active') {
+        return NextResponse.json({ error: 'Active product not found' }, { status: 400 });
+      }
+      productUpdate = { product_id: product.id, category: product.category };
+    }
+
     const now = new Date().toISOString();
     const rentalStartedAt = normalizeDateInput(body.rentalStartedAt) ?? rental.rental_started_at ?? rental.updated_at;
     const rentalDueAt = normalizeDateInput(body.rentalDueAt);
@@ -310,6 +325,7 @@ export async function PATCH(
     const { data: updatedRental, error: updateError } = await adminResult.supabaseAdmin
       .from('patient_product_recommendations')
       .update({
+        ...productUpdate,
         status,
         reason: normalizeOptionalText(body.reason),
         rental_started_at: rentalStartedAt,
@@ -319,6 +335,7 @@ export async function PATCH(
       })
       .eq('id', recommendationId)
       .eq('patient_id', patientId)
+      .in('status', ['rental_requested', 'renting', 'rental_returned'])
       .select('id, patient_id, status, reason, rental_started_at, rental_due_at, rental_returned_at, updated_at')
       .single<RentalRow>();
 
