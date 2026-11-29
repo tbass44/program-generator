@@ -77,6 +77,7 @@ type DeleteRentalResponse = {
 };
 
 type RentalEditForm = {
+  productId: string;
   status: string;
   reason: string;
   rentalStartedAt: string;
@@ -84,9 +85,7 @@ type RentalEditForm = {
   rentalReturnedAt: string;
 };
 
-type RentalCreateForm = RentalEditForm & {
-  productId: string;
-};
+type RentalCreateForm = RentalEditForm;
 
 const rentalPageSize = 5;
 const rentalStatuses = ['レンタル希望', 'レンタル中', 'レンタル終了'];
@@ -219,6 +218,7 @@ export default function AdminPatientRentalsPage() {
   const [editingRentalId, setEditingRentalId] = useState<string | null>(null);
   const [createForm, setCreateForm] = useState<RentalCreateForm>(getInitialCreateForm([]));
   const [editForm, setEditForm] = useState<RentalEditForm>({
+    productId: '',
     status: 'レンタル中',
     reason: '',
     rentalStartedAt: getTodayDateInputValue(),
@@ -367,6 +367,7 @@ export default function AdminPatientRentalsPage() {
   const handleEditRental = (rental: RentalItem) => {
     setEditingRentalId(rental.id);
     setEditForm({
+      productId: rental.productId ?? '',
       status: rental.status || 'レンタル中',
       reason: rental.reason || '',
       rentalStartedAt: toDateInputValue(rental.rentalStartedAt) || getTodayDateInputValue(),
@@ -381,6 +382,7 @@ export default function AdminPatientRentalsPage() {
     const rentalStartedAt = getTodayDateInputValue();
     setEditingRentalId(null);
     setEditForm({
+      productId: '',
       status: 'レンタル中',
       reason: '',
       rentalStartedAt,
@@ -407,6 +409,7 @@ export default function AdminPatientRentalsPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          ...(editForm.productId !== (rental.productId ?? '') ? { productId: editForm.productId } : {}),
           status: editForm.status,
           reason: editForm.reason,
           rentalStartedAt: editForm.rentalStartedAt,
@@ -670,6 +673,20 @@ export default function AdminPatientRentalsPage() {
 
                             {isEditing ? (
                               <div className="mt-4 space-y-4">
+                                <div className="space-y-2">
+                                  <label className="text-sm font-medium" htmlFor={`edit-rental-product-${rental.id}`}>レンタル商品</label>
+                                  <select id={`edit-rental-product-${rental.id}`} value={editForm.productId} disabled={isSaving}
+                                    onChange={(event) => setEditForm((current) => ({ ...current, productId: event.target.value }))}
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                                    <option value="" disabled>商品を選択してください</option>
+                                    {rental.productId && !activeProducts.some((product) => product.id === rental.productId) && (
+                                      <option value={rental.productId}>{rental.productName}（現在の商品）</option>
+                                    )}
+                                    {activeProducts.map((product) => (
+                                      <option key={product.id} value={product.id}>{product.name} / {product.category}</option>
+                                    ))}
+                                  </select>
+                                </div>
                                 <div className="grid gap-4 md:grid-cols-3">
                                   <div className="space-y-2">
                                     <label className="text-sm font-medium" htmlFor={`rental-status-${rental.id}`}>
