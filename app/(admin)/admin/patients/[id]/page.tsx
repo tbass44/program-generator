@@ -919,10 +919,16 @@ export default function AdminPatientDetailPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">LINE連携</p>
-                <div className="mt-1">
+                <div className="mt-1 flex flex-wrap items-center gap-2">
                   <Badge variant={patient.line_user_id ? 'default' : 'secondary'}>
                     {patient.line_user_id ? '連携済み' : '未連携'}
                   </Badge>
+                  <Link
+                    href={`/admin/patients/${patient.id}/line-link`}
+                    className="inline-flex min-h-8 items-center rounded-md border border-input bg-background px-3 py-1 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    LINE連携設定
+                  </Link>
                 </div>
               </div>
               <div>
