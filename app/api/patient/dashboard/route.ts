@@ -274,6 +274,7 @@ export async function POST(request: Request) {
           .eq('patient_id', patient.id)
           .order('visit_date', { ascending: false })
           .order('created_at', { ascending: false })
+          .limit(3)
           .returns<VisitRow[]>(),
       ]);
 
@@ -315,55 +316,38 @@ export async function POST(request: Request) {
     }
 
     const allRecommendations = recommendationsResult.data ?? [];
-    const productIds = uniq(allRecommendations.map((recommendation) => recommendation.product_id));
-    const programIds = uniq(allRecommendations.map((recommendation) => recommendation.program_id));
+    // Only hydrate the rows actually returned by this dashboard, preserving sort order.
+    const displayedRecommendations = [
+      ...allRecommendations.filter((row) => !rentalStatuses.includes(row.status)).slice(0, 6),
+      ...allRecommendations.filter((row) => rentalStatuses.includes(row.status)).slice(0, 5),
+    ];
+    const productIds = uniq(displayedRecommendations.map((row) => row.product_id));
+    const programIds = uniq(displayedRecommendations.map((row) => row.program_id));
 
-    let products: ProductRow[] = [];
-    let programs: ProgramRow[] = [];
-
-    if (productIds.length > 0) {
-      const { data, error } = await supabaseAdmin
-        .from('products')
-        .select('id, name, category, description, product_url')
-        .in('id', productIds)
-        .returns<ProductRow[]>();
-
-      if (error) {
-        return patientJson(
-          {
-            error: 'Failed to fetch recommendation products',
-          },
-          { status: 500 }
-        );
-      }
-
-      products = data ?? [];
+    const [productResult, relatedProgramResult] = await Promise.all([
+      productIds.length > 0
+        ? supabaseAdmin.from('products')
+            .select('id, name, category, description, product_url')
+            .in('id', productIds).returns<ProductRow[]>()
+        : Promise.resolve({ data: [] as ProductRow[], error: null }),
+      programIds.length > 0
+        ? supabaseAdmin.from('programs')
+            .select('id, summary')
+            .in('id', programIds).eq('patient_id', patient.id).returns<ProgramRow[]>()
+        : Promise.resolve({ data: [] as ProgramRow[], error: null }),
+    ]);
+    if (productResult.error) {
+      return patientJson({ error: 'Failed to fetch recommendation products' }, { status: 500 });
     }
-
-    if (programIds.length > 0) {
-      const { data, error } = await supabaseAdmin
-        .from('programs')
-        .select('id, summary')
-        .in('id', programIds)
-        .eq('patient_id', patient.id)
-        .returns<ProgramRow[]>();
-
-      if (error) {
-        return patientJson(
-          {
-            error: 'Failed to fetch recommendation programs',
-            detail: error.message,
-          },
-          { status: 500 }
-        );
-      }
-
-      programs = data ?? [];
+    if (relatedProgramResult.error) {
+      return patientJson({ error: 'Failed to fetch recommendation programs' }, { status: 500 });
     }
+    const products = productResult.data ?? [];
+    const programs = relatedProgramResult.data ?? [];
 
     mark('related_db');
     const recommendationDetails = attachRecommendationDetails(
-      allRecommendations,
+      displayedRecommendations,
       products,
       programs
     );
