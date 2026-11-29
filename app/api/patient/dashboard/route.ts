@@ -143,6 +143,14 @@ function patientJson(body: unknown, init?: ResponseInit) {
 }
 
 export async function POST(request: Request) {
+  const started = performance.now();
+  let checkpoint = started;
+  const timings: string[] = [];
+  const mark = (name: string) => {
+    const now = performance.now();
+    timings.push(`${name};dur=${Math.round(now - checkpoint)}`);
+    checkpoint = now;
+  };
   try {
     const body = (await request.json()) as PatientDashboardRequestBody;
     const idToken = body.idToken;
@@ -155,6 +163,7 @@ export async function POST(request: Request) {
     }
 
     const lineProfile = await verifyLineIdToken(idToken);
+    mark('line');
     const supabaseUrl = getRequiredEnv('NEXT_PUBLIC_SUPABASE_URL');
     const serviceRoleKey = getRequiredEnv('SUPABASE_SERVICE_ROLE_KEY');
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
@@ -175,6 +184,7 @@ export async function POST(request: Request) {
       .eq('line_user_id', lineProfile.userId)
       .maybeSingle();
 
+    mark('patient');
     if (patientError) {
       return patientJson(
         {
@@ -267,6 +277,7 @@ export async function POST(request: Request) {
           .returns<VisitRow[]>(),
       ]);
 
+    mark('dashboard_db');
     if (programResult.error) {
       return patientJson(
         {
@@ -350,6 +361,7 @@ export async function POST(request: Request) {
       programs = data ?? [];
     }
 
+    mark('related_db');
     const recommendationDetails = attachRecommendationDetails(
       allRecommendations,
       products,
@@ -424,6 +436,8 @@ export async function POST(request: Request) {
       console.error('MyCare next reservation lookup unavailable:', error instanceof Error ? error.message : 'unknown');
     }
 
+    mark('booking');
+    timings.push(`total;dur=${Math.round(performance.now() - started)}`);
     return patientJson({
       reservationHistory,
       nextReservation,
@@ -438,6 +452,7 @@ export async function POST(request: Request) {
       headers: {
         'Cache-Control': 'private, no-store',
         'Referrer-Policy': 'no-referrer',
+        'Server-Timing': timings.join(', '),
       },
     });
   } catch (error) {
