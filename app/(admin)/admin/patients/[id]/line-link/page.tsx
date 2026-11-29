@@ -359,7 +359,7 @@ export default function AdminPatientLineLinkPage() {
             <div className="rounded-lg border p-4 text-sm text-muted-foreground">
               <p className="font-medium text-foreground">患者さんへの案内例</p>
               <p className="mt-2 whitespace-pre-wrap">
-                LINEの患者画面を開いていただき、連携コード入力画面で以下のコードを入力してください。{lineLinkCode ? `\n\n連携コード：${lineLinkCode}` : ''}
+                以下のURLからカイロシガ整体院 MyCareを開き、LINE認証後に連携コードを入力してください。{'\n\n'}<a className="break-all underline" href={process.env.NEXT_PUBLIC_LIFF_ID ? `https://liff.line.me/${process.env.NEXT_PUBLIC_LIFF_ID}` : 'https://mycare.chiroshiga.com/line'}>{process.env.NEXT_PUBLIC_LIFF_ID ? `https://liff.line.me/${process.env.NEXT_PUBLIC_LIFF_ID}` : 'https://mycare.chiroshiga.com/line'}</a>{lineLinkCode ? `\n\n連携コード：${lineLinkCode}` : ''}
               </p>
             </div>
           </div>
