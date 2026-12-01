@@ -211,6 +211,8 @@ export async function POST(request: Request) {
             `
             id,
             summary,
+            product_category_reasons,
+            product_category_order,
             short_term_program,
             long_term_program,
             created_at

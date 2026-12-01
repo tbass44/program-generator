@@ -24,6 +24,7 @@ type Product = {
 type Program = {
   id: string;
   summary: string | null;
+  product_category_reasons: Record<string, string>;
   short_term_program: string | null;
   long_term_program: string | null;
   created_at: string;
@@ -419,9 +420,15 @@ export default function ProductSupportDetailPage() {
               )}
 
               <p className="text-sm text-gray-600">
-                {item.reason || product?.description || '提案理由は未登録です。'}
+                {item.program?.product_category_reasons?.[category ?? ''] ? (product?.description || '商品説明は未登録です。') : (item.reason || product?.description || '商品説明は未登録です。')}
               </p>
 
+              {item.program?.product_category_reasons?.[product?.category ?? item.category ?? ''] && (
+                <div className="mt-3 rounded-lg bg-teal-50 p-3 text-sm text-gray-700">
+                  <p className="mb-1 font-medium">このジャンルの提案理由</p>
+                  <p className="whitespace-pre-wrap">{item.program.product_category_reasons[product?.category ?? item.category ?? '']}</p>
+                </div>
+              )}
               {item.usage_guidance && (
                 <p className="mt-3 rounded-md border border-teal-200 bg-white p-3 text-sm text-teal-800">
                   数量・期間の目安：{item.usage_guidance}

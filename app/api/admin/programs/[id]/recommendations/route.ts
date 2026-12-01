@@ -461,7 +461,7 @@ export async function POST(
       return NextResponse.json({ error: 'Invalid usage guidance' }, { status: 400 });
     }
     const usageGuidance = normalizeOptionalText(body.usageGuidance);
-    const reason = normalizeOptionalText(body.reason) ?? product.recommendation_template;
+    const reason = body.reason === undefined ? product.recommendation_template : normalizeOptionalText(body.reason);
 
     const { data: recommendation, error: insertError } = await adminResult.supabaseAdmin
       .from('patient_product_recommendations')

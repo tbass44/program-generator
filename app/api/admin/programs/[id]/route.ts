@@ -35,6 +35,7 @@ type AdminProgramDetail = {
   created_at: string;
   updated_at: string;
   product_category_order: string[];
+  product_category_reasons: Record<string, string>;
 };
 
 type AdminProgramPatient = {
@@ -50,6 +51,7 @@ type UpdateProgramBody = {
   shortTermProgram?: unknown;
   longTermProgram?: unknown;
   categoryOrder?: unknown;
+  categoryReasons?: unknown;
 };
 
 function createSupabaseAdminClient() {
@@ -145,6 +147,7 @@ const programSelect = `
   today_task,
   program_text,
   product_category_order,
+  product_category_reasons,
   created_at,
   updated_at
 `;
@@ -281,6 +284,28 @@ export async function PATCH(
     }
 
     const body = (await request.json()) as UpdateProgramBody;
+
+    if (body.categoryReasons !== undefined) {
+      const keys = ['physical_sleep', 'exercise', 'nutrition', 'skincare'];
+      const input = body.categoryReasons;
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        return NextResponse.json({ error: 'Invalid category reasons' }, { status: 400 });
+      }
+      const entries = Object.entries(input);
+      if (entries.some(([key, value]) => !keys.includes(key) || typeof value !== 'string' || value.length > 3000)) {
+        return NextResponse.json({ error: 'Invalid category reasons' }, { status: 400 });
+      }
+      const reasons = Object.fromEntries(entries.map(([key, value]) => [key, (value as string).trim()]));
+      const { data: program, error } = await adminResult.supabaseAdmin
+        .from('programs')
+        .update({ product_category_reasons: reasons, updated_at: new Date().toISOString() })
+        .eq('id', parsedProgramId.programId)
+        .select('id, product_category_reasons')
+        .maybeSingle();
+      if (error) return NextResponse.json({ error: 'Failed to update category reasons' }, { status: 500 });
+      if (!program) return NextResponse.json({ error: 'Program not found' }, { status: 404 });
+      return NextResponse.json({ program });
+    }
 
     if (body.categoryOrder !== undefined) {
       const validCategories = ['physical_sleep', 'exercise', 'nutrition', 'skincare'];

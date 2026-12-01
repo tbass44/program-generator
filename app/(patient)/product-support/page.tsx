@@ -63,6 +63,7 @@ type ProductSupportResponse = {
   };
   productSupport?: ProductSupportItem[];
   categoryOrder?: CategoryKey[];
+  categoryReasons?: Record<string, string>;
   debug?: {
     patientId?: string;
     patientName?: string;
@@ -207,6 +208,7 @@ function ProductSupportCard({
   isRequestingPurchase,
   isAnyPurchasePending,
   purchaseError,
+  categoryReason,
 }: {
   item: ProductSupportItem;
   onPurchaseRequest: (item: ProductSupportItem) => void;
@@ -214,6 +216,7 @@ function ProductSupportCard({
   isRequestingPurchase: boolean;
   isAnyPurchasePending: boolean;
   purchaseError: string | null;
+  categoryReason?: string;
 }) {
   const category = item.product?.category ?? item.category;
   const meta = getCategoryMeta(category);
@@ -224,7 +227,7 @@ function ProductSupportCard({
     ? thumbImage
     : item.product?.id ? `/product-thumbnails/${item.product.id}.webp` : null;
   const productName = item.product?.name ?? '商品名未設定';
-  const reason = item.reason || item.product?.description || '提案理由は未登録です。';
+  const reason = categoryReason ? (item.product?.description || '') : (item.reason || item.product?.description || '');
 
   return (
     <Card className="border-gray-200 hover:shadow-sm transition-shadow">
@@ -250,7 +253,7 @@ function ProductSupportCard({
                 </Badge>
               </div>
               <p className="font-medium text-gray-900">{productName}</p>
-              <p className="mt-1 line-clamp-2 text-xs text-gray-600">{reason}</p>
+              {reason && <p className="mt-1 line-clamp-2 text-xs text-gray-600">{reason}</p>}
               {item.usage_guidance && (
                 <p className="mt-2 text-xs font-medium text-teal-700">数量・期間の目安：{item.usage_guidance}</p>
               )}
@@ -311,6 +314,7 @@ export default function ProductSupportPage() {
   const [patientName, setPatientName] = useState<string | null>(null);
   const [items, setItems] = useState<ProductSupportItem[]>([]);
   const [categoryOrder, setCategoryOrder] = useState<CategoryKey[]>(defaultCategoryOrder);
+  const [categoryReasons, setCategoryReasons] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState('LINE認証を確認しています...');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -497,6 +501,7 @@ export default function ProductSupportPage() {
 
         setPatientName(data.patient?.name ?? data.debug?.patientName ?? null);
         setItems(data.productSupport ?? []);
+        setCategoryReasons(data.categoryReasons ?? {});
         if (data.categoryOrder && data.categoryOrder.length === 4) setCategoryOrder(data.categoryOrder);
         setStatusMessage('商品サポート情報を取得しました。');
       } catch (error) {
@@ -590,10 +595,12 @@ export default function ProductSupportPage() {
                   <h2 className="font-semibold text-gray-900">{meta.label}</h2>
                   <span className="ml-auto text-xs text-gray-500">{categoryItems.length}商品</span>
                 </div>
+                {categoryReasons[category] && <p className="whitespace-pre-wrap rounded-lg bg-teal-50 p-3 text-sm text-gray-700">{categoryReasons[category]}</p>}
                 {categoryItems.map((item) => (
                   <ProductSupportCard
                     key={item.id}
                     item={item}
+                    categoryReason={categoryReasons[category]}
                     onPurchaseRequest={handlePurchaseRequest}
                     onCancelPurchaseRequest={handleCancelPurchaseRequest}
                     isRequestingPurchase={requestingPurchaseId === item.id}
