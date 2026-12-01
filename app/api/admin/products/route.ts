@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { readProductBody, uploadProductThumbnail, discardProductThumbnail } from '@/lib/product-thumbnail-upload';
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -346,7 +347,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = (await request.json()) as CreateProductBody;
+    const parsed = await readProductBody(request);
+    const body = parsed.body as CreateProductBody;
 
     const name = normalizeRequiredText(body.name);
     const category = toDbCategory(body.category);
@@ -377,6 +379,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const thumbnail = await uploadProductThumbnail(adminResult.supabaseAdmin, parsed.file);
+    if (thumbnail.error) return NextResponse.json({ error: thumbnail.error }, { status: thumbnail.status });
+
     const insertValues = {
       name,
       category,
@@ -386,7 +391,7 @@ export async function POST(request: Request) {
       price: normalizeNonNegativeInteger(body.price),
       inventory_count: normalizeNonNegativeInteger(body.inventoryCount),
       product_url: normalizeOptionalText(body.url),
-      thumbnail_url: thumbnailUrl || null,
+      thumbnail_url: thumbnail.url || thumbnailUrl || null,
       status,
     };
 
@@ -397,6 +402,7 @@ export async function POST(request: Request) {
       .single<ProductRow>();
 
     if (insertError) {
+      await discardProductThumbnail(adminResult.supabaseAdmin, thumbnail.path);
       return NextResponse.json(
         {
           error: 'Failed to create product',

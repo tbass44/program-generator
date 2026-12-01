@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -30,9 +31,22 @@ export interface ProductFormValues {
 interface ProductFormProps {
   values: ProductFormValues;
   onChange: (field: keyof ProductFormValues, value: string) => void;
+  thumbnailFile?: File | null;
+  onThumbnailFileChange?: (file: File | null) => void;
+  fallbackThumbnail?: string;
+  disabled?: boolean;
 }
 
-export function ProductForm({ values, onChange }: ProductFormProps) {
+export function ProductForm({ values, onChange, thumbnailFile, onThumbnailFileChange, fallbackThumbnail, disabled }: ProductFormProps) {
+  const [preview, setPreview] = useState('');
+  const [imageError, setImageError] = useState('');
+  useEffect(() => {
+    if (!thumbnailFile) { setPreview(''); return; }
+    const url = URL.createObjectURL(thumbnailFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [thumbnailFile]);
+  const imageSrc = preview || values.thumbnailUrl || fallbackThumbnail;
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -127,7 +141,31 @@ export function ProductForm({ values, onChange }: ProductFormProps) {
         <Label htmlFor="thumbnailUrl">商品サムネイル画像URL（任意）</Label>
         <Input id="thumbnailUrl" type="url" placeholder="https://.../product.jpg"
           value={values.thumbnailUrl ?? ''} onChange={(e) => onChange('thumbnailUrl', e.target.value)} />
-        <p className="text-xs text-muted-foreground">画像が未登録なら、患者画面では商品PDFのプレビューを表示します。</p>
+        {onThumbnailFileChange && (
+          <>
+            <Label htmlFor="thumbnailFile">画像ファイルをアップロード</Label>
+            <Input id="thumbnailFile" type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                if (!['image/jpeg','image/png','image/webp'].includes(file.type) || !file.size || file.size > 3 * 1024 * 1024) {
+                  setImageError('JPEG・PNG・WebPの3MB以下の画像を選択してください');
+                  return;
+                }
+                setImageError('');
+                onThumbnailFileChange(file);
+              }} />
+            {imageError && <p role="alert" className="text-sm text-destructive">{imageError}</p>}
+            {thumbnailFile && <div className="flex items-center gap-3 text-sm">
+              <span>{thumbnailFile.name}</span>
+              <button type="button" disabled={disabled} className="underline" onClick={() => onThumbnailFileChange(null)}>選択を取り消す</button>
+            </div>}
+            <p className="text-xs text-muted-foreground">JPEG・PNG・WebP、3MB以下。商品を保存すると画像も登録されます。ファイルを選択した場合はURLより優先されます。</p>
+          </>
+        )}
+        {imageSrc && <img key={imageSrc} src={imageSrc} alt="商品サムネイルのプレビュー" className="h-40 w-40 rounded-md border object-contain" onError={event => { event.currentTarget.style.display = 'none'; }} />}
+        <p className="text-xs text-muted-foreground">画像未登録時は既存のカタログ画像等を表示します。</p>
       </div>
 
       <div className="space-y-2">

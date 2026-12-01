@@ -72,6 +72,7 @@ export default function AdminProductEditPage({ params }: { params: { id: string 
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [pdfDocuments, setPdfDocuments] = useState<PdfDocument[]>([]);
@@ -148,12 +149,12 @@ export default function AdminProductEditPage({ params }: { params: { id: string 
        * 入力内容をそのままAPIへ送り、API側でDB保存値へ変換する。
        * UIは日本語カテゴリ・日本語ステータスのまま扱う。
        */
+      const body = new FormData();
+      body.append('values', JSON.stringify(values));
+      if (thumbnailFile) body.append('thumbnail', thumbnailFile);
       const response = await fetch(`/api/admin/products/${params.id}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(values),
+        body,
       });
 
       const data = (await response.json()) as ProductResponse;
@@ -286,7 +287,7 @@ export default function AdminProductEditPage({ params }: { params: { id: string 
       )}
 
       <SectionCard>
-        <ProductForm values={values} onChange={updateField} />
+        <ProductForm values={values} onChange={updateField} thumbnailFile={thumbnailFile} onThumbnailFileChange={setThumbnailFile} disabled={isSaving} fallbackThumbnail={`/product-thumbnails/${params.id}.webp`} />
         <div className="mt-6 space-y-3 rounded-lg border p-4">
           <p className="font-medium">商品資料（PDF・複数登録対応）</p>
           <p className="text-sm text-muted-foreground">

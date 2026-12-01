@@ -38,6 +38,7 @@ export default function AdminProductNewPage() {
   const router = useRouter();
   const [values, setValues] = useState<ProductFormValues>(initialValues);
   const [isSaving, setIsSaving] = useState(false);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const updateField = (field: keyof ProductFormValues, value: string) => {
@@ -59,12 +60,12 @@ export default function AdminProductNewPage() {
        * UI側では日本語カテゴリ・日本語ステータスのまま送り、
        * DB保存用のenum変換はAPI側でまとめて行う。
        */
+      const body = new FormData();
+      body.append('values', JSON.stringify(values));
+      if (thumbnailFile) body.append('thumbnail', thumbnailFile);
       const response = await fetch('/api/admin/products', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(values),
+        body,
       });
 
       const data = (await response.json()) as CreateProductResponse;
@@ -99,7 +100,7 @@ export default function AdminProductNewPage() {
       )}
 
       <SectionCard>
-        <ProductForm values={values} onChange={updateField} />
+        <ProductForm values={values} onChange={updateField} thumbnailFile={thumbnailFile} onThumbnailFileChange={setThumbnailFile} disabled={isSaving} />
 
         <div className="mt-6 pt-4 border-t">
           <Button onClick={handleSave} disabled={isSaving}>
