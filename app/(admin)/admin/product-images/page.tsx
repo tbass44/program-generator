@@ -14,7 +14,7 @@ export default function ProductImageCheckPage() {
     fetch('/api/admin/products', { cache: 'no-store' }).then(async response => {
       const data = await response.json();
       if (!response.ok || !Array.isArray(data.products)) throw new Error();
-      setProducts(data.products);
+      setProducts(data.products.map((product: ProductMaster) => ({ ...product, pdfUrl: product.pdfUrl || manifest.find(entry => entry.id === product.id)?.pdf_url || undefined })));
     }).catch(() => setError('商品一覧を取得できませんでした')).finally(() => setLoading(false));
   }, []);
   const originalIds = useMemo(() => new Set(manifest.map(product => product.id)), []);
@@ -81,7 +81,7 @@ export default function ProductImageCheckPage() {
           </div>
         ))}
       </div>
-      {shown.length === 0 && <p className="text-sm text-gray-600">一致する商品がありません。</p>}
+      {!loading && !error && shown.length === 0 && <p className="text-sm text-gray-600">一致する商品がありません。</p>}
     </div>
   );
 }

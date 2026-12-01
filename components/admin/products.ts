@@ -16,6 +16,7 @@ export interface ProductMaster {
   inventoryCount: number;
   url: string;
   pdfUrl?: string;
+  thumbnailUrl?: string;
   status: ProductMasterStatus;
 }
 
