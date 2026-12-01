@@ -1,14 +1,26 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import products from '@/scripts/product-thumbnails-manifest.json';
+import manifest from '@/scripts/product-thumbnails-manifest.json';
+import type { ProductMaster } from '@/components/admin';
 
 export default function ProductImageCheckPage() {
   const [search, setSearch] = useState('');
+  const [products, setProducts] = useState<ProductMaster[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    fetch('/api/admin/products', { cache: 'no-store' }).then(async response => {
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data.products)) throw new Error();
+      setProducts(data.products);
+    }).catch(() => setError('商品一覧を取得できませんでした')).finally(() => setLoading(false));
+  }, []);
+  const originalIds = useMemo(() => new Set(manifest.map(product => product.id)), []);
   const shown = useMemo(() => products.filter((product) =>
     product.name.toLocaleLowerCase('ja-JP').includes(search.trim().toLocaleLowerCase('ja-JP'))
-  ), [search]);
+  ), [search, products]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -18,7 +30,7 @@ export default function ProductImageCheckPage() {
         </Link>
         <h1 className="mt-3 text-xl font-bold">商品サムネイル確認一覧</h1>
         <p className="mt-1 text-sm text-gray-600">
-          登録済み187商品の画像を商品名と並べて確認できます。間違っている商品名だけ控えてください。
+          登録済み商品の現在の画像を確認し、商品編集から差し替えできます。
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -32,20 +44,22 @@ export default function ProductImageCheckPage() {
         />
         <span className="text-sm text-gray-500">{shown.length} / {products.length} 商品</span>
       </div>
+      {loading && <p>読み込み中...</p>}
+      {error && <p role="alert" className="text-red-600">{error}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {shown.map((product, index) => (
+        {shown.map((product) => (
           <div key={product.id} className="overflow-hidden rounded-lg border bg-white">
             <a
-              href={product.pdf_url || undefined}
+              href={product.pdfUrl || undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="block"
-              title={product.pdf_url ? '元PDFを開く' : '元PDFなし'}
-              onClick={product.pdf_url ? undefined : (event) => event.preventDefault()}
+              title={product.pdfUrl ? '元PDFを開く' : '元PDFなし'}
+              onClick={product.pdfUrl ? undefined : (event) => event.preventDefault()}
             >
               <div className="flex aspect-square items-center justify-center bg-gray-50 p-2">
                 <img
-                  src={`/product-thumbnails/${product.id}.webp`}
+                  src={product.thumbnailUrl || (originalIds.has(product.id) ? `/product-thumbnails/${product.id}.webp` : undefined)}
                   alt={product.name}
                   loading="lazy"
                   className="h-full w-full object-contain"
@@ -54,8 +68,9 @@ export default function ProductImageCheckPage() {
             </a>
             <div className="space-y-1 p-3">
               <p className="min-h-[2.5rem] text-sm font-medium leading-5">{product.name}</p>
-              {product.pdf_url ? (
-                <a href={product.pdf_url} target="_blank" rel="noopener noreferrer"
+              <Link href={`/admin/products/${product.id}/edit`} className="block text-xs text-teal-700 underline">画像・商品を編集</Link>
+              {product.pdfUrl ? (
+                <a href={product.pdfUrl} target="_blank" rel="noopener noreferrer"
                   className="text-xs text-teal-700 underline">
                   元PDFと比較
                 </a>

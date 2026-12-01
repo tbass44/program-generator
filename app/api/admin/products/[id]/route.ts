@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { readProductBody, uploadProductThumbnail, discardProductThumbnail } from '@/lib/product-thumbnail-upload';
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -393,7 +394,8 @@ export async function PATCH(
       );
     }
 
-    const body = (await request.json()) as UpdateProductBody;
+    const parsed = await readProductBody(request);
+    const body = parsed.body as UpdateProductBody;
 
     const name = normalizeRequiredText(body.name);
     const category = toDbCategory(body.category);
@@ -452,6 +454,9 @@ export async function PATCH(
       );
     }
 
+    const thumbnail = await uploadProductThumbnail(adminResult.supabaseAdmin, parsed.file);
+    if (thumbnail.error) return NextResponse.json({ error: thumbnail.error }, { status: thumbnail.status });
+
     const updateValues = {
       name,
       category,
@@ -461,7 +466,7 @@ export async function PATCH(
       price: normalizeNonNegativeInteger(body.price),
       inventory_count: normalizeNonNegativeInteger(body.inventoryCount),
       product_url: normalizeOptionalText(body.url),
-      thumbnail_url: thumbnailUrl || null,
+      thumbnail_url: thumbnail.url || thumbnailUrl || null,
       status,
       updated_at: new Date().toISOString(),
     };
@@ -474,6 +479,7 @@ export async function PATCH(
       .single<ProductRow>();
 
     if (updateError) {
+      await discardProductThumbnail(adminResult.supabaseAdmin, thumbnail.path);
       return NextResponse.json(
         {
           error: 'Failed to update product',
