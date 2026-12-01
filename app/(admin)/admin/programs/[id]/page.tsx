@@ -30,6 +30,7 @@ type ProgramDetail = {
   created_at: string;
   updated_at: string;
   product_category_order: string[];
+  product_category_reasons: Record<string, string>;
 };
 
 type ProgramPatient = {
@@ -134,7 +135,8 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
   const [recommendations, setRecommendations] = useState<ProgramRecommendation[]>([]);
   const [savingCategoryOrder, setSavingCategoryOrder] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState('none');
-  const [recommendationReason, setRecommendationReason] = useState('');
+  const [categoryReasons, setCategoryReasons] = useState<Record<string, string>>({});
+  const [savingCategoryReasons, setSavingCategoryReasons] = useState(false);
   const [recommendationUsageGuidance, setRecommendationUsageGuidance] = useState('');
   const [editingRecommendationId, setEditingRecommendationId] = useState<string | null>(null);
   const [editingReason, setEditingReason] = useState('');
@@ -168,6 +170,7 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
         }
 
         setProgram(programData.program);
+        setCategoryReasons(programData.program.product_category_reasons ?? {});
         setPatient(programData.patient ?? null);
 
         const [productsResponse, recommendationsResponse] = await Promise.all([
@@ -241,12 +244,28 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
     }
   };
 
-  const handleProductChange = (productId: string) => {
-    setSelectedProductId(productId);
-
-    const selectedProduct = products.find((product) => product.id === productId);
-    setRecommendationReason(selectedProduct?.reasonTemplate ?? '');
+  const saveCategoryReasons = async () => {
+    if (savingCategoryReasons) return;
+    setSavingCategoryReasons(true);
+    try {
+      const response = await fetch(`/api/admin/programs/${params.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ categoryReasons }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.program) throw new Error('Failed to save category reasons');
+      setCategoryReasons(data.program.product_category_reasons);
+      setProgram(prev => prev ? { ...prev, product_category_reasons: data.program.product_category_reasons } : prev);
+      toast.success('ジャンル別の提案理由を保存しました');
+    } catch {
+      toast.error('ジャンル別の提案理由を保存できませんでした');
+    } finally {
+      setSavingCategoryReasons(false);
+    }
   };
+
+  const handleProductChange = (productId: string) => setSelectedProductId(productId);
 
   const handleDelete = async () => {
     const ok = window.confirm(
@@ -303,7 +322,7 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
         },
         body: JSON.stringify({
           productId: selectedProductId,
-          reason: recommendationReason,
+          reason: '',
           usageGuidance: recommendationUsageGuidance,
         }),
       });
@@ -319,7 +338,6 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
 
       setRecommendations((prev) => [data.recommendation!, ...prev]);
       setSelectedProductId('none');
-      setRecommendationReason('');
       setRecommendationUsageGuidance('');
       toast.success('商品提案を追加しました');
     } catch (error) {
@@ -599,6 +617,23 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
               ))}
             </div>
           </div>
+          <div className="rounded-lg border bg-muted/20 p-4 space-y-3">
+            <h3 className="text-sm font-semibold">ジャンル別の提案理由</h3>
+            <p className="text-xs text-muted-foreground">各療法が患者さんに必要な理由を記載します。商品を追加しても理由の再入力は不要です。</p>
+            {(program.product_category_order || ['physical_sleep','exercise','nutrition','skincare']).map(category => (
+              <div key={category}>
+                <label htmlFor={`reason-${category}`} className="text-sm font-medium">{categoryLabels[category] || category}</label>
+                <Textarea id={`reason-${category}`} className="mt-1 min-h-[90px]"
+                  value={categoryReasons[category] ?? ''} maxLength={3000}
+                  disabled={savingCategoryReasons}
+                  onChange={event => setCategoryReasons(prev => ({ ...prev, [category]: event.target.value }))}
+                  placeholder="この療法を提案する理由" />
+              </div>
+            ))}
+            <Button onClick={saveCategoryReasons} disabled={savingCategoryReasons}>
+              {savingCategoryReasons ? '保存中...' : 'ジャンル別の提案理由を保存'}
+            </Button>
+          </div>
           {recommendationErrorMessage && (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
               {recommendationErrorMessage}
@@ -625,16 +660,6 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
               </div>
 
               <div className="space-y-3">
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">提案理由</p>
-                  <Textarea
-                    className="min-h-[110px]"
-                    value={recommendationReason}
-                    maxLength={3000}
-                    onChange={(event) => setRecommendationReason(event.target.value)}
-                    placeholder="この患者さんに提案する理由を入力します"
-                  />
-                </div>
                 <div className="space-y-2">
                   <p className="text-sm font-medium">数量・期間の目安（任意）</p>
                   <input
@@ -680,7 +705,7 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
                     {editingRecommendationId === recommendation.id ? (
                       <div className="mt-3 space-y-3">
                         <div>
-                          <p className="mb-1 text-sm font-medium">提案理由</p>
+                          <p className="mb-1 text-sm font-medium">個別補足（旧提案理由・任意）</p>
                           <Textarea
                             className="min-h-[100px]"
                             value={editingReason}
@@ -710,7 +735,7 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
                     ) : (
                       <>
                         <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                          {recommendation.reason || '提案理由は未入力です。'}
+                          {recommendation.reason ? `個別補足：${recommendation.reason}` : ''}
                         </p>
                         {recommendation.usageGuidance && (
                           <p className="mt-2 text-sm text-teal-700">数量・期間の目安：{recommendation.usageGuidance}</p>

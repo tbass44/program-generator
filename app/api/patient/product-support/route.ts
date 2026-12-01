@@ -47,6 +47,7 @@ type ProgramRow = {
   id: string;
   summary: string | null;
   product_category_order: string[];
+  product_category_reasons: Record<string, string>;
   created_at: string;
 };
 
@@ -217,7 +218,7 @@ export async function POST(request: Request) {
       programIds.length > 0
         ? supabaseAdmin
             .from('programs')
-            .select('id, summary, product_category_order, created_at')
+            .select('id, summary, product_category_order, product_category_reasons, created_at')
             .in('id', programIds)
             .eq('patient_id', patient.id)
             .returns<ProgramRow[]>()
@@ -282,6 +283,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       patient,
       productSupport,
+      categoryReasons: [...(programsResult.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.product_category_reasons ?? {},
       categoryOrder: [...(programsResult.data ?? [])]
         .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.product_category_order
         ?? ['physical_sleep', 'exercise', 'nutrition', 'skincare'],

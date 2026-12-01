@@ -36,6 +36,7 @@ type ProductRow = {
 type ProgramRow = {
   id: string;
   summary: string | null;
+  product_category_reasons: Record<string, string>;
   short_term_program: string | null;
   long_term_program: string | null;
   created_at: string;
@@ -222,7 +223,7 @@ export async function POST(
       recommendation.program_id
         ? supabaseAdmin
             .from('programs')
-            .select('id, summary, short_term_program, long_term_program, created_at')
+            .select('id, summary, short_term_program, long_term_program, product_category_reasons, created_at')
             .eq('id', recommendation.program_id)
             .eq('patient_id', patient.id)
             .maybeSingle<ProgramRow>()

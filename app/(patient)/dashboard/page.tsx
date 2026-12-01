@@ -24,6 +24,8 @@ type DashboardPatient = {
 };
 
 type DashboardCurrentProgram = {
+  product_category_reasons?: Record<string, string>;
+  product_category_order?: string[];
   id: string;
   summary: string | null;
   short_term_program: string | null;
@@ -118,6 +120,8 @@ type DashboardResponse = {
 };
 
 type ProgramCardViewModel = {
+  categoryReasons: Record<string, string>;
+  categoryOrder: string[];
   id: string;
   title: string;
   shortTerm: string;
@@ -220,34 +224,23 @@ function toProgramCardViewModel(program: DashboardCurrentProgram): ProgramCardVi
   return {
     id: program.id,
     title: '現在の改善プログラム',
+    categoryReasons: program.product_category_reasons ?? {},
+    categoryOrder: program.product_category_order ?? ['physical_sleep','exercise','nutrition','skincare'],
     shortTerm: program.short_term_program || '短期プログラムは未登録です。',
     longTerm: program.long_term_program || '長期プログラムは未登録です。',
   };
 }
 
-function toSupportCardProps(recommendation: DashboardRecommendation) {
-  const category = recommendation.product?.category ?? recommendation.category;
+function toSupportCardProps(category: SupportCategoryKey, items: DashboardRecommendation[], reason?: string) {
   const meta = getSupportCategoryMeta(category);
-  const productName = recommendation.product?.name ?? '商品名未設定';
-  const reason = recommendation.reason || recommendation.product?.description || '提案理由は未登録です。';
-
   return {
     href: '/product-support',
     icon: meta.icon,
     title: meta.title,
-    description: reason,
-    recommendedSupport: productName,
-    relatedProgramId: recommendation.program?.id,
-    relatedProgramTitle: recommendation.program?.summary || '関連プログラム',
-    supportItems: [
-      {
-        name: getStatusLabel(recommendation.status),
-        href: '/product-support',
-      },
-    ],
+    description: reason || meta.description,
+    recommendedSupport: [...new Set(items.map(item => item.product?.name ?? '商品名未設定'))].join('、') || '詳細は商品サポートをご確認ください',
   };
 }
-
 function toVisitListItems(visits: DashboardVisit[]) {
   return visits.map((visit) => ({
     id: visit.id,
@@ -288,10 +281,15 @@ export default function DashboardPage() {
   const [refreshCount, setRefreshCount] = useState(0);
   const lastAutomaticRefresh = useRef(0);
 
-  const supportRecommendations = useMemo(
-    () => recommendations.filter((recommendation) => !rentalStatuses.includes(recommendation.status)),
-    [recommendations]
-  );
+  const supportCategories = useMemo(() => {
+    const items = [...recommendations, ...rentals.filter(item => item.status !== 'rental_returned')];
+    const order = currentProgram?.categoryOrder ?? ['physical_sleep','exercise','nutrition','skincare'];
+    return order.filter(isSupportCategoryKey).map(category => ({
+      category,
+      items: items.filter(item => (item.product?.category ?? item.category) === category),
+      reason: currentProgram?.categoryReasons[category],
+    })).filter(section => section.items.length || section.reason);
+  }, [recommendations, rentals, currentProgram]);
 
   useEffect(() => {
     let active = true;
@@ -622,12 +620,12 @@ export default function DashboardPage() {
                 </Link>
               }
             />
-            {supportRecommendations.length > 0 ? (
+            {supportCategories.length > 0 ? (
               <div className="space-y-3">
-                {supportRecommendations.map((recommendation) => (
+                {supportCategories.map(({ category, items, reason }) => (
                   <SupportCategoryCard
-                    key={recommendation.id}
-                    {...toSupportCardProps(recommendation)}
+                    key={category}
+                    {...toSupportCardProps(category, items, reason)}
                   />
                 ))}
               </div>
