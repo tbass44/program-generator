@@ -130,7 +130,6 @@ type ProgramCardViewModel = {
 
 type SupportCategoryKey = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare';
 
-const rentalStatuses = ['rental_requested', 'renting', 'rental_returned'];
 
 const supportCategoryMeta: Record<
   SupportCategoryKey,
@@ -238,7 +237,7 @@ function toSupportCardProps(category: SupportCategoryKey, items: DashboardRecomm
     icon: meta.icon,
     title: meta.title,
     description: reason || meta.description,
-    recommendedSupport: [...new Set(items.map(item => item.product?.name ?? '商品名未設定'))].join('、') || '詳細は商品サポートをご確認ください',
+    recommendedSupport: Array.from(new Set(items.map(item => item.product?.name ?? '商品名未設定'))).join('、') || '詳細は商品サポートをご確認ください',
   };
 }
 function toVisitListItems(visits: DashboardVisit[]) {

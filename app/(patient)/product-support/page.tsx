@@ -208,6 +208,7 @@ function ProductSupportCard({
   isRequestingPurchase,
   isAnyPurchasePending,
   purchaseError,
+  categoryReason,
 }: {
   item: ProductSupportItem;
   onPurchaseRequest: (item: ProductSupportItem) => void;
@@ -226,7 +227,7 @@ function ProductSupportCard({
     ? thumbImage
     : item.product?.id ? `/product-thumbnails/${item.product.id}.webp` : null;
   const productName = item.product?.name ?? '商品名未設定';
-  const reason = item.product?.description || '';
+  const reason = categoryReason ? (item.product?.description || '') : (item.reason || item.product?.description || '');
 
   return (
     <Card className="border-gray-200 hover:shadow-sm transition-shadow">
@@ -599,6 +600,7 @@ export default function ProductSupportPage() {
                   <ProductSupportCard
                     key={item.id}
                     item={item}
+                    categoryReason={categoryReasons[category]}
                     onPurchaseRequest={handlePurchaseRequest}
                     onCancelPurchaseRequest={handleCancelPurchaseRequest}
                     isRequestingPurchase={requestingPurchaseId === item.id}

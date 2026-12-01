@@ -420,7 +420,7 @@ export default function ProductSupportDetailPage() {
               )}
 
               <p className="text-sm text-gray-600">
-                {product?.description || item.reason || '商品説明は未登録です。'}
+                {item.program?.product_category_reasons?.[category ?? ''] ? (product?.description || '商品説明は未登録です。') : (item.reason || product?.description || '商品説明は未登録です。')}
               </p>
 
               {item.program?.product_category_reasons?.[product?.category ?? item.category ?? ''] && (
