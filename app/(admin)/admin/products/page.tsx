@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { Images, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -98,6 +98,12 @@ export default function AdminProductsPage() {
         description="商品マスタの登録・編集を行います"
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" asChild>
+              <Link href="/admin/product-images">
+                <Images className="h-4 w-4 mr-2" />
+                サムネイル一覧
+              </Link>
+            </Button>
             <Link href="/admin/products/catalog-import">
               <Button variant="outline">PDF一括登録</Button>
             </Link>
