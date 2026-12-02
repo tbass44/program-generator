@@ -94,7 +94,7 @@ export default function AdminLayout({
   const { isLoaded } = useAuth();
   const clerk = useClerk();
   const redirectKey = 'mycare-admin-signin-attempt';
-  const signIn = () => clerk.redirectToSignIn({ returnBackUrl: window.location.href });
+  const signIn = () => clerk.redirectToSignIn({ signInForceRedirectUrl: window.location.href });
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   /**
@@ -142,7 +142,7 @@ export default function AdminLayout({
           setAdminErrorMessage('ログインの有効期限が切れたか、ログインしていません。再ログインしてください。');
           if (!sessionStorage.getItem(redirectKey)) {
             sessionStorage.setItem(redirectKey, '1');
-            try { await clerk.redirectToSignIn({ returnBackUrl: window.location.href }); } catch (error) { console.error('Sign-in redirect failed', error); }
+            try { await clerk.redirectToSignIn({ signInForceRedirectUrl: window.location.href }); } catch (error) { console.error('Sign-in redirect failed', error); }
           }
           return;
         }
