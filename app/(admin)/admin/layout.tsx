@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth, useClerk } from '@clerk/nextjs';
 import {
   LayoutDashboard,
   Users,
@@ -38,7 +39,7 @@ type AdminMeResponse = {
   detail?: unknown;
 };
 
-type AdminCheckStatus = 'checking' | 'authorized' | 'denied' | 'error';
+type AdminCheckStatus = 'checking' | 'authorized' | 'denied' | 'error' | 'signed-out';
 
 /**
  * 管理画面サイドバーのナビゲーション。
@@ -78,7 +79,7 @@ const navItems = [
  * 1. 管理画面のサイドバー・モバイルメニューを表示する
  * 2. /api/admin/me で Supabase profiles.role を確認する
  * 3. role が admin の場合だけ管理画面本体を表示する
- * 4. admin でない場合やAPIエラー時は、リダイレクトせずエラーを表示する
+ * 4. 未ログイン時はClerkへ誘導し、権限不足やAPI障害はエラーを表示する
  *
  * 補足：
  * Clerkログイン必須化は middleware.ts が担当する。
@@ -90,6 +91,10 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { isLoaded } = useAuth();
+  const clerk = useClerk();
+  const redirectKey = 'mycare-admin-signin-attempt';
+  const signIn = () => clerk.redirectToSignIn({ returnBackUrl: window.location.href });
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   /**
@@ -112,6 +117,7 @@ export default function AdminLayout({
      * エラー時に確認画面へ戻り続けるループになる可能性がある。
      * そのため、ここではリダイレクトせずエラー内容を画面表示する。
      */
+    if (!isLoaded) return;
     const checkAdminRole = async () => {
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), 10000);
@@ -131,6 +137,15 @@ export default function AdminLayout({
          * APIが401/500などを返した場合。
          * ここではトップへ戻さず、原因を確認できるようにする。
          */
+        if (response.status === 401) {
+          setAdminCheckStatus('signed-out');
+          setAdminErrorMessage('ログインの有効期限が切れたか、ログインしていません。再ログインしてください。');
+          if (!sessionStorage.getItem(redirectKey)) {
+            sessionStorage.setItem(redirectKey, '1');
+            try { await clerk.redirectToSignIn({ returnBackUrl: window.location.href }); } catch (error) { console.error('Sign-in redirect failed', error); }
+          }
+          return;
+        }
         if (!response.ok) {
           console.error(data);
           setAdminCheckStatus('error');
@@ -152,6 +167,7 @@ export default function AdminLayout({
           return;
         }
 
+        sessionStorage.removeItem(redirectKey);
         setAdminCheckStatus('authorized');
       } catch (error) {
         console.error(error);
@@ -167,7 +183,7 @@ export default function AdminLayout({
     };
 
     checkAdminRole();
-  }, []);
+  }, [isLoaded, clerk]);
 
   /**
    * 管理者権限確認中は、管理画面の中身を表示しない。
@@ -191,6 +207,17 @@ export default function AdminLayout({
    * ここで / に戻すと /admin/dashboard へ再リダイレクトされる可能性があるため、
    * まず原因確認用の画面を表示する。
    */
+  if (adminCheckStatus === 'signed-out') {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-lg rounded-lg border bg-card p-6 shadow-sm">
+          <p className="text-base font-semibold">管理者ログインが必要です</p>
+          <p className="mt-3 text-sm text-muted-foreground">{adminErrorMessage}</p>
+          <Button className="mt-5" onClick={() => void signIn().catch(console.error)}>ログインする</Button>
+        </div>
+      </div>
+    );
+  }
   if (adminCheckStatus === 'denied' || adminCheckStatus === 'error') {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
@@ -203,9 +230,7 @@ export default function AdminLayout({
             <Button asChild variant="outline">
               <Link href="/api/admin/me">/api/admin/me を確認</Link>
             </Button>
-            <Button asChild>
-              <Link href="/admin/dashboard">再読み込み</Link>
-            </Button>
+            <Button onClick={() => window.location.reload()}>再読み込み</Button>
           </div>
         </div>
       </div>
