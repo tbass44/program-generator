@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import PatientProductCatalog from './catalog';
 import liff from '@line/liff';
 import { redirectToLineEntry, retryLineLogin } from '@/lib/patient-line-navigation';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,7 +20,7 @@ import {
   Star,
 } from 'lucide-react';
 
-type Tab = 'recommended' | 'purchase_requested' | 'all';
+type Tab = 'recommended' | 'purchase_requested' | 'all' | 'catalog';
 
 type ProductSupportProduct = {
   id: string;
@@ -420,6 +421,7 @@ export default function ProductSupportPage() {
       return purchaseRequestedItems;
     }
 
+    if (activeTab === 'catalog') return [];
     return items;
   }, [activeTab, items, purchaseRequestedItems, recommendedItems]);
 
@@ -428,7 +430,7 @@ export default function ProductSupportPage() {
     items: visibleItems.filter((item) => (item.product?.category ?? item.category) === category),
   })).filter((section) => section.items.length > 0), [visibleItems, categoryOrder]);
 
-  const tabs: { key: Tab; label: string; icon: typeof ShoppingBag; count: number }[] = [
+  const tabs: { key: Tab; label: string; icon: typeof ShoppingBag; count?: number }[] = [
     { key: 'recommended', label: '提案中', icon: Star, count: recommendedItems.length },
     {
       key: 'purchase_requested',
@@ -436,7 +438,8 @@ export default function ProductSupportPage() {
       icon: ShoppingBag,
       count: purchaseRequestedItems.length,
     },
-    { key: 'all', label: 'すべて', icon: Sparkles, count: items.length },
+    { key: 'all', label: '全提案', icon: Sparkles, count: items.length },
+    { key: 'catalog', label: '全商品', icon: ShoppingBag },
   ];
 
   useEffect(() => {
@@ -544,7 +547,7 @@ export default function ProductSupportPage() {
         {errorMessage && <p className="mt-2 text-xs text-red-500">{errorMessage}</p>}
       </header>
 
-      <div className="mb-6 flex gap-2">
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -555,24 +558,26 @@ export default function ProductSupportPage() {
           >
             <tab.icon className="h-4 w-4" />
             {tab.label}
-            <span className="text-xs opacity-80">{tab.count}</span>
+            {tab.count !== undefined && <span className="text-xs opacity-80">{tab.count}</span>}
           </button>
         ))}
       </div>
 
-      {!isLoading && !errorMessage && items.length === 0 && (
+      {activeTab === 'catalog' && !isLoading && !errorMessage && <PatientProductCatalog refreshVersion={refreshVersion} />}
+
+      {activeTab !== 'catalog' && !isLoading && !errorMessage && items.length === 0 && (
         <div className="rounded-lg border bg-white p-4 text-sm text-gray-500">
           現在表示できる商品提案はありません。
         </div>
       )}
 
-      {!isLoading && !errorMessage && items.length > 0 && visibleItems.length === 0 && (
+      {activeTab !== 'catalog' && !isLoading && !errorMessage && items.length > 0 && visibleItems.length === 0 && (
         <div className="rounded-lg border bg-white p-4 text-sm text-gray-500">
           この分類の商品提案はまだありません。
         </div>
       )}
 
-      {visibleItems.length > 0 && (
+      {activeTab !== 'catalog' && visibleItems.length > 0 && (
         <div className="space-y-3">
           <SectionHeader
             title={
