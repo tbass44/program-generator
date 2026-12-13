@@ -23,6 +23,7 @@ export default function ReservationsPage() {
   const [source,setSource] = useState('all');
   const [search,setSearch] = useState('');
   const [rows,setRows] = useState<Reservation[]>([]);
+  const [closedDates,setClosedDates] = useState<string[]>([]);
   const [blocks,setBlocks] = useState<Block[]>([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
@@ -35,7 +36,7 @@ export default function ReservationsPage() {
   },[anchor,view]);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(''); setRows([]); setBlocks([]);
+    setLoading(true); setError(''); setRows([]); setBlocks([]); setClosedDates([]);
     async function load() {
       try {
         const q = new URLSearchParams({from:range.from,to:range.to});
@@ -46,7 +47,7 @@ export default function ReservationsPage() {
           const next = await bookingFetch<ReservationPage>('?' + q,{signal:controller.signal});
           all.push(...next.reservations);
         }
-        if (!controller.signal.aborted) { setRows(all); setBlocks(first.blocks); }
+        if (!controller.signal.aborted) { setRows(all); setBlocks(first.blocks); setClosedDates(first.closed_dates??[]); }
       } catch(e) { if(!controller.signal.aborted) setError(e instanceof Error ? e.message : '予約情報を取得できませんでした。'); }
       finally { if(!controller.signal.aborted) setLoading(false); }
     }
@@ -81,8 +82,8 @@ export default function ReservationsPage() {
         <div className="overflow-x-auto"><div className={view==='day'?'':'min-w-[700px]'}>
           {view!=='day'&&<div className="grid grid-cols-7 text-center text-sm text-muted-foreground">{weekdays.map(w=><div className="p-2" key={w}>{w}</div>)}</div>}
           <div className={view==='day'?'grid grid-cols-1 border rounded':'grid grid-cols-7 border-l border-t'}>
-            {range.days.map(d=>{const day=key(d);const items=filtered.filter(r=>dateKey(r.start_at)<=day&&dateKey(r.end_at)>=day);const busy=blocks.filter(b=>dateKey(b.start_date)<=day&&dateKey(b.end_date)>=day);return <div key={day} className={'min-h-[112px] border-b border-r p-2 space-y-1 '+(view==='month'&&day.slice(0,7)!==anchor.slice(0,7)?'bg-muted/40':'')}>
-              <div className="flex justify-between items-center"><span className={'text-xs font-medium '+(day===tokyoDate()?'rounded-full bg-primary text-primary-foreground px-2 py-1':'')}>{format(d,'M/d')}</span><Link aria-label={day+'の新規予約'} className="text-muted-foreground hover:text-primary" href={'/admin/reservations/new?date='+day}><Plus className="h-4 w-4"/></Link></div>
+            {range.days.map(d=>{const day=key(d);const closed=closedDates.includes(day);const items=filtered.filter(r=>dateKey(r.start_at)<=day&&dateKey(r.end_at)>day||(dateKey(r.start_at)<=day&&dateKey(r.end_at)===day&&timeLabel(r.end_at)!=='00:00'));const busy=blocks.filter(b=>dateKey(b.start_date)<=day&&dateKey(b.end_date)>day||(dateKey(b.start_date)<=day&&dateKey(b.end_date)===day&&timeLabel(b.end_date)!=='00:00'));return <div key={day} className={'min-h-[112px] border-b border-r p-2 space-y-1 '+(view==='month'&&day.slice(0,7)!==anchor.slice(0,7)?'bg-muted/40':'')}>
+              <div className="flex justify-between items-center"><span className={'text-xs font-medium '+(day===tokyoDate()?'rounded-full bg-primary text-primary-foreground px-2 py-1':'')}>{format(d,'M/d')}</span>{closed?<span className="text-xs text-muted-foreground">休診</span>:day>=tokyoDate()?<Link aria-label={day+'の新規予約'} className="text-muted-foreground hover:text-primary" href={'/admin/reservations/new?date='+day}><Plus className="h-4 w-4"/></Link>:null}</div>
               {items.map(r=><Link key={r.id+'-'+r.event_id} href={'/admin/reservations/'+r.id} className={'block rounded border p-1.5 text-xs break-words '+tone(r)}><span className="font-medium">{timeLabel(r.start_at)}〜{timeLabel(r.end_at)}</span><br/>{r.patient_name||'未登録'}<br/>{r.menu}</Link>)}
               {busy.map(b=><div key={b.id} className="rounded border bg-muted p-1.5 text-xs">{timeLabel(b.start_date)}〜{timeLabel(b.end_date)}<br/>{b.name}</div>)}
             </div>})}

@@ -46,6 +46,7 @@ function NewReservationForm() {
   const [uncertain,setUncertain] = useState(false);
   const attempt = useRef<{ payload: string; key: string }|null>(null);
   const busy = useRef(false);
+  const manualPatient = useRef(false);
 
   useEffect(()=>{
     const c=new AbortController();
@@ -63,8 +64,8 @@ function NewReservationForm() {
     const controller=new AbortController();
     fetch('/api/admin/patients/'+initialPatient,{cache:'no-store',signal:controller.signal})
       .then(async r=>{if(!r.ok)throw Error();return r.json()})
-      .then(d=>{if(!controller.signal.aborted)setPatient(d.patient)})
-      .catch(()=>{if(!controller.signal.aborted)setPatientError('指定された患者を取得できませんでした。検索から選択してください。')});
+      .then(d=>{if(!controller.signal.aborted&&!manualPatient.current)setPatient(d.patient)})
+      .catch(()=>{if(!controller.signal.aborted&&!manualPatient.current)setPatientError('指定された患者を取得できませんでした。検索から選択してください。')});
     return ()=>controller.abort();
   },[initialPatient]);
   useEffect(()=>{
@@ -133,9 +134,9 @@ function NewReservationForm() {
     </div>:<form onSubmit={review} className="space-y-4">
       <section className="rounded-lg border bg-card p-5 space-y-3">
         <h2 className="font-semibold">1. 患者選択</h2>
-        {patient?<div className="flex items-center justify-between gap-2 rounded border p-3"><div><p className="font-medium">{patient.name}</p><p className="text-xs text-muted-foreground">{patient.kana||''} {patient.phone||''}</p></div><Button type="button" variant="outline" onClick={()=>{setPatient(null);setNotifyLine(false)}}>変更</Button></div>:<>
-          <Input aria-label="患者検索" placeholder="氏名・カナ・電話番号で検索" value={query} onChange={e=>setQuery(e.target.value)}/>
-          {patientLoading?<p role="status" className="text-sm text-muted-foreground">検索中...</p>:<div className="max-h-52 overflow-y-auto divide-y rounded border">{patients.slice(0,50).map(p=><button type="button" key={p.id} onClick={()=>{setPatient(p);setNotifyLine(false)}} className="block w-full text-left p-3 hover:bg-accent"><span className="font-medium">{p.name}</span><span className="ml-2 text-xs text-muted-foreground">{p.kana||''} {p.phone||''}</span></button>)}{!patients.length&&<p className="p-3 text-sm text-muted-foreground">該当患者なし</p>}{patients.length>50&&<p className="p-3 text-xs text-muted-foreground">検索条件を絞り込んでください。</p>}</div>}
+        {patient?<div className="flex items-center justify-between gap-2 rounded border p-3"><div><p className="font-medium">{patient.name}</p><p className="text-xs text-muted-foreground">{patient.kana||''} {patient.phone||''}</p></div><Button type="button" variant="outline" onClick={()=>{manualPatient.current=true;setPatient(null);setNotifyLine(false)}}>変更</Button></div>:<>
+          <Input aria-label="患者検索" placeholder="氏名・カナ・電話番号で検索" value={query} onChange={e=>{manualPatient.current=true;setQuery(e.target.value)}}/>
+          {patientLoading?<p role="status" className="text-sm text-muted-foreground">検索中...</p>:<div className="max-h-52 overflow-y-auto divide-y rounded border">{patients.slice(0,50).map(p=><button type="button" key={p.id} onClick={()=>{manualPatient.current=true;setPatient(p);setNotifyLine(false)}} className="block w-full text-left p-3 hover:bg-accent"><span className="font-medium">{p.name}</span><span className="ml-2 text-xs text-muted-foreground">{p.kana||''} {p.phone||''}</span></button>)}{!patients.length&&<p className="p-3 text-sm text-muted-foreground">該当患者なし</p>}{patients.length>50&&<p className="p-3 text-xs text-muted-foreground">検索条件を絞り込んでください。</p>}</div>}
         </>}
         {patientError&&<p role="alert" className="text-sm text-destructive">{patientError}</p>}
       </section>

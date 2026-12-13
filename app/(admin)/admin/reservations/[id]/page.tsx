@@ -38,7 +38,7 @@ export default function ReservationDetail({params}:{params:{id:string}}) {
           {item.canceled_date&&<><dt>キャンセル日時</dt><dd>{dateKey(item.canceled_date)} {timeLabel(item.canceled_date)}</dd></>}
         </dl>
       </section>)}
-      {rows.length>0&&rows.every(r=>!r.patient_id)&&<ReservationPatientLink key={id} id={id} name={rows[0].patient_name} onLinked={()=>setReload(n=>n+1)}/>}
+      {rows.length>0&&rows.every(r=>!r.patient_id)&&<ReservationPatientLink key={id} id={id} name={rows[0].patient_name} phone={rows[0].patient_phone} onLinked={()=>setReload(n=>n+1)}/>}
     </>}
   </div>;
 }

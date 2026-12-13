@@ -4,7 +4,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {bookingFetch} from '@/lib/admin-reservations';
 type Patient={id:string;name:string;kana:string|null;phone:string|null};
-export function ReservationPatientLink({id,name,onLinked}:{id:string;name:string|null;onLinked:()=>void}){
+export function ReservationPatientLink({id,name,phone,onLinked}:{id:string;name:string|null;phone?:string|null;onLinked:()=>void}){
   const [query,setQuery]=useState('');
   const [results,setResults]=useState<Patient[]>([]);
   const [selected,setSelected]=useState<Patient|null>(null);
@@ -36,7 +36,7 @@ export function ReservationPatientLink({id,name,onLinked}:{id:string;name:string
   }
   return <section className="rounded-lg border bg-card p-5 space-y-3">
     <h2 className="font-semibold">MyCare患者との紐付け</h2>
-    <p className="text-sm">既存予約の氏名：{name||'未登録'}。予約日時・施術内容は変更されません。</p>
+    <p className="text-sm">既存予約の氏名：{name||'未登録'}／電話番号：{phone||'未登録'}。予約日時・施術内容は変更されません。</p>
     <form className="flex gap-2" onSubmit={search}><Input aria-label="患者検索" placeholder="氏名・カナ・電話番号" value={query} disabled={busy} onChange={e=>{setQuery(e.target.value);setSelected(null);setConfirmed(false);setResults([]);setSearched(false)}}/><Button disabled={busy||!query.trim()} type="submit">検索</Button></form>
     {searched&&!results.length&&<p className="text-sm">該当患者なし</p>}
     {results.length>50&&<p className="text-sm">検索条件を絞り込んでください。</p>}

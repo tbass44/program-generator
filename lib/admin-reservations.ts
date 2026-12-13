@@ -1,12 +1,12 @@
 export type Reservation = {
   id: number; event_id: number; patient_id: string | null; patient_name: string | null;
-  user_id: number | null; booking_source: string | null; booking_note: string | null;
+  patient_phone?: string | null; user_id: number | null; booking_source: string | null; booking_note: string | null;
   admin_note: string | null; booking_revision: number; canceled_date: string | null;
   menu: string; start_at: string; end_at: string; price: number; number_of_people: number;
   status: 'upcoming' | 'past' | 'canceled';
 };
 export type Block = { id: number; name: string; start_date: string; end_date: string };
-export type ReservationPage = { reservations: Reservation[]; blocks: Block[]; page: number; last_page: number; total: number };
+export type ReservationPage = { reservations: Reservation[]; blocks: Block[]; closed_dates?: string[]; page: number; last_page: number; total: number };
 export const statusLabels = { upcoming: '予約済み', past: '経過', canceled: 'キャンセル' };
 export const sourceLabels: Record<string,string> = { website: '公式サイト', mycare_patient: 'MyCare患者', mycare_admin: 'MyCare管理者', laravel_admin: '既存管理画面' };
 export function tokyoDate(value = new Date()) {
