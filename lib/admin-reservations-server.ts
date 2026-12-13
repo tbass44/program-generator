@@ -16,11 +16,9 @@ const fields = z.object({
   booking_note: z.string().max(1000).nullable(),
   admin_note: z.string().max(3000).nullable(),
 });
-export const createSchema = fields.extend({ patient_id: uuid, idempotency_key: uuid }).strict();
-const revision = z.number().int().min(0).max(4294967294);
-export const updateSchema = fields.extend({ expected_revision: revision, reason: z.string().max(1000).nullable().optional() }).strict();
+export const createSchema = fields.extend({ patient_id: uuid, idempotency_key: uuid, notify: z.object({line:z.boolean()}).strict().optional() }).strict();
 export const listSchema = z.object({ from: date, to: date, patient_id: uuid.optional(), page: z.coerce.number().int().min(1).max(10000).optional() }).strict();
-export const availabilitySchema = z.object({ date, duration_minutes: z.coerce.number().int().refine(n => [30,60,90,120].includes(n)), reservation_id: reservationId.optional() }).strict();
+export const availabilitySchema = z.object({ date, duration_minutes: z.coerce.number().int().refine(n => [30,60,90,120].includes(n)) }).strict();
 
 export function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });

@@ -20,8 +20,6 @@ export default function ReservationDetail({params}:{params:{id:string}}) {
       .finally(()=>{if(!c.signal.aborted)setLoading(false)});
     return ()=>c.abort();
   },[id,reload]);
-  const r=rows[0];
-  const editable=rows.length===1&&r?.status==='upcoming'&&new Date(r.start_at).getTime()>Date.now();
   return <div className="max-w-3xl">
     <PageHeader title="予約詳細" description={'予約番号：'+id} actions={<Link href="/admin/reservations"><Button variant="outline">予約一覧へ</Button></Link>}/>
     {loading?<p role="status">読み込み中...</p>:<>
@@ -39,8 +37,6 @@ export default function ReservationDetail({params}:{params:{id:string}}) {
           {item.canceled_date&&<><dt>キャンセル日時</dt><dd>{dateKey(item.canceled_date)} {timeLabel(item.canceled_date)}</dd></>}
         </dl>
       </section>)}
-      {r&&editable&&<div className="flex flex-wrap gap-2"><Link href={'/admin/reservations/'+id+'/edit'}><Button>予約を変更する</Button></Link></div>}
-      {r&&!editable&&<p className="text-sm text-muted-foreground">開始済み・キャンセル済み・複数枠の予約はこの画面では変更できません。</p>}
     </>}
   </div>;
 }

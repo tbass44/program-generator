@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/admin';
 import { bookingFetch, BookingRequestError, tokyoDate, timeLabel, type Availability, type BookingFields, type Reservation } from '@/lib/admin-reservations';
 
-type Patient = { id: string; name: string; kana: string | null; phone: string | null };
+type Patient = { id: string; name: string; kana: string | null; phone: string | null; line_user_id?: string | null };
 const menus = ['通常施術（AI姿勢分析＋カウンセリング）','初回施術','美容施術','カウンセリング','その他'];
 const fieldClass = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
 const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10)===v;
@@ -39,6 +39,7 @@ function NewReservationForm() {
   const [reload,setReload] = useState(0);
   const [note,setNote] = useState('');
   const [adminNote,setAdminNote] = useState('');
+  const [notifyLine,setNotifyLine] = useState(false);
   const [confirm,setConfirm] = useState(false);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState('');
@@ -94,6 +95,7 @@ function NewReservationForm() {
       .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
     return ()=>controller.abort();
   },[date,duration,reload,defaultsReady]);
+  const lineAvailable=/^U[0-9a-fA-F]{32}$/.test(patient?.line_user_id||'');
   const chosen=availability?.slots.find(s=>s.start_at===slot&&s.available);
   const menuName=(menu==='その他'?customMenu:menu).trim();
   const valid=defaultsReady&&!!patient&&!!chosen&&menuName.length>0&&price.trim()!==''&&Number.isInteger(Number(price))&&Number(price)>=0&&Number(price)<=1000000&&!loading;
@@ -101,7 +103,7 @@ function NewReservationForm() {
   async function submit(){
     if(!valid||!patient||busy.current)return;
     const fields:BookingFields={menu:menuName,price:Number(price),start_at:slot,duration_minutes:duration,booking_note:note.trim()||null,admin_note:adminNote.trim()||null};
-    const payload=JSON.stringify({...fields,patient_id:patient.id});
+    const payload=JSON.stringify({...fields,patient_id:patient.id,notify:{line:lineAvailable&&notifyLine}});
     if(!attempt.current||attempt.current.payload!==payload)attempt.current={payload,key:crypto.randomUUID()};
     busy.current=true;setSaving(true);setError('');
     try{
@@ -125,15 +127,15 @@ function NewReservationForm() {
         <dt>日時</dt><dd>{date} {chosen&&timeLabel(chosen.start_at)}〜{chosen&&timeLabel(chosen.end_at)}（{duration}分）</dd>
         <dt>共有メモ</dt><dd className="whitespace-pre-wrap break-all">{note||'なし'}</dd><dt>院内メモ</dt><dd className="whitespace-pre-wrap break-all">{adminNote||'なし'}</dd>
       </dl>
-      <p className="text-sm text-muted-foreground">現段階では予約通知は送信されません。</p>
+      <p className="text-sm text-muted-foreground">LINE通知：{lineAvailable&&notifyLine?'送信する':'送信しない'}</p>
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={saving||uncertain} onClick={()=>setConfirm(false)}>入力に戻る</Button><Button disabled={saving||!valid} onClick={()=>void submit()}>{saving?'登録中...':uncertain?'同じ内容で再試行':'予約を登録する'}</Button>{uncertain&&<Link href="/admin/reservations"><Button variant="outline">予約一覧で確認</Button></Link>}</div>
     </div>:<form onSubmit={review} className="space-y-4">
       <section className="rounded-lg border bg-card p-5 space-y-3">
         <h2 className="font-semibold">1. 患者選択</h2>
-        {patient?<div className="flex items-center justify-between gap-2 rounded border p-3"><div><p className="font-medium">{patient.name}</p><p className="text-xs text-muted-foreground">{patient.kana||''} {patient.phone||''}</p></div><Button type="button" variant="outline" onClick={()=>setPatient(null)}>変更</Button></div>:<>
+        {patient?<div className="flex items-center justify-between gap-2 rounded border p-3"><div><p className="font-medium">{patient.name}</p><p className="text-xs text-muted-foreground">{patient.kana||''} {patient.phone||''}</p></div><Button type="button" variant="outline" onClick={()=>{setPatient(null);setNotifyLine(false)}}>変更</Button></div>:<>
           <Input aria-label="患者検索" placeholder="氏名・カナ・電話番号で検索" value={query} onChange={e=>setQuery(e.target.value)}/>
-          {patientLoading?<p role="status" className="text-sm text-muted-foreground">検索中...</p>:<div className="max-h-52 overflow-y-auto divide-y rounded border">{patients.slice(0,50).map(p=><button type="button" key={p.id} onClick={()=>setPatient(p)} className="block w-full text-left p-3 hover:bg-accent"><span className="font-medium">{p.name}</span><span className="ml-2 text-xs text-muted-foreground">{p.kana||''} {p.phone||''}</span></button>)}{!patients.length&&<p className="p-3 text-sm text-muted-foreground">該当患者なし</p>}{patients.length>50&&<p className="p-3 text-xs text-muted-foreground">検索条件を絞り込んでください。</p>}</div>}
+          {patientLoading?<p role="status" className="text-sm text-muted-foreground">検索中...</p>:<div className="max-h-52 overflow-y-auto divide-y rounded border">{patients.slice(0,50).map(p=><button type="button" key={p.id} onClick={()=>{setPatient(p);setNotifyLine(false)}} className="block w-full text-left p-3 hover:bg-accent"><span className="font-medium">{p.name}</span><span className="ml-2 text-xs text-muted-foreground">{p.kana||''} {p.phone||''}</span></button>)}{!patients.length&&<p className="p-3 text-sm text-muted-foreground">該当患者なし</p>}{patients.length>50&&<p className="p-3 text-xs text-muted-foreground">検索条件を絞り込んでください。</p>}</div>}
         </>}
         {patientError&&<p role="alert" className="text-sm text-destructive">{patientError}</p>}
       </section>
@@ -154,6 +156,11 @@ function NewReservationForm() {
         <h2 className="font-semibold">4. メモ</h2>
         <label className="block text-sm">予約メモ（共有用）<textarea className={fieldClass+' mt-1'} rows={3} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/></label>
         <label className="block text-sm">院内専用メモ（患者非公開）<textarea className={fieldClass+' mt-1'} rows={3} maxLength={3000} value={adminNote} onChange={e=>setAdminNote(e.target.value)}/></label>
+      </section>
+      <section className="rounded-lg border bg-card p-5 space-y-2">
+        <h2 className="font-semibold">5. 予約通知</h2>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lineAvailable&&notifyLine} disabled={!lineAvailable} onChange={e=>setNotifyLine(e.target.checked)}/>LINEで予約完了を通知する</label>
+        {!lineAvailable&&<p className="text-sm text-muted-foreground">LINE連携済みの患者を選択すると通知できます。</p>}
       </section>
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={!valid}>予約内容を確認する</Button>
