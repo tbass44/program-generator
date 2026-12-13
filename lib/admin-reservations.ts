@@ -17,10 +17,13 @@ export function dateKey(value: string) { return tokyoDate(new Date(value.include
 export function timeLabel(value: string) {
   return new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value.includes('T') ? value : value.replace(' ', 'T') + '+09:00'));
 }
+export class BookingRequestError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
 export async function bookingFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api/admin/reservations' + path, { ...init, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...init?.headers } });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || '予約情報を取得できませんでした。');
+  if (!response.ok) throw new BookingRequestError(response.status, data.error || '予約情報を取得できませんでした。');
   return data as T;
 }
 

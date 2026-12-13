@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/admin';
-import { bookingFetch, tokyoDate, timeLabel, type Availability, type BookingFields, type Reservation } from '@/lib/admin-reservations';
+import { bookingFetch, BookingRequestError, tokyoDate, timeLabel, type Availability, type BookingFields, type Reservation } from '@/lib/admin-reservations';
 
 type Patient = { id: string; name: string; kana: string | null; phone: string | null };
 const menus = ['通常施術（AI姿勢分析＋カウンセリング）','初回施術','美容施術','カウンセリング','その他'];
@@ -96,6 +96,9 @@ function NewReservationForm() {
       router.replace('/admin/reservations/'+result.reservation.id);
     }catch(e){
       // Keep the same key and payload for retry even if the first response was lost.
+      if (!uncertain && e instanceof BookingRequestError && [400,401,403,404,409,415,422,429].includes(e.status)) {
+        setError(e.message); return;
+      }
       setUncertain(true);setError((e instanceof Error?e.message:'登録結果を確認できませんでした。')+' 同じ内容で再試行するか、予約一覧で登録状況を確認してください。');
     }finally{busy.current=false;setSaving(false)}
   }
@@ -137,6 +140,7 @@ function NewReservationForm() {
         <label className="block text-sm">予約メモ（共有用）<textarea className={fieldClass+' mt-1'} rows={3} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/></label>
         <label className="block text-sm">院内専用メモ（患者非公開）<textarea className={fieldClass+' mt-1'} rows={3} maxLength={3000} value={adminNote} onChange={e=>setAdminNote(e.target.value)}/></label>
       </section>
+      {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={!valid}>予約内容を確認する</Button>
     </form>}
   </div>;
