@@ -10,7 +10,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const duration = z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)]);
 const fields = z.object({
   menu: z.string().trim().min(1).max(255),
-  price: z.number().int().min(0).max(1000000),
+  price: z.number().int().min(0).max(1000000).nullable(),
   start_at: z.string().datetime({ offset: true }).regex(/T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/),
   duration_minutes: duration,
   booking_note: z.string().max(1000).nullable(),

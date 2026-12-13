@@ -105,7 +105,7 @@ function NewReservationForm() {
   function review(e:React.FormEvent){e.preventDefault();if(valid){setError('');setConfirm(true)}}
   async function submit(){
     if(!valid||!patient||busy.current)return;
-    const fields:BookingFields={menu:menuName,price:effectivePrice,start_at:slot,duration_minutes:duration,booking_note:note.trim()||null,admin_note:adminNote.trim()||null};
+    const fields:BookingFields={menu:menuName,price:price.trim()===''?null:effectivePrice,start_at:slot,duration_minutes:duration,booking_note:note.trim()||null,admin_note:adminNote.trim()||null};
     const payload=JSON.stringify({...fields,patient_id:patient.id,notify:{line:lineAvailable&&notifyLine}});
     if(!attempt.current||attempt.current.payload!==payload)attempt.current={payload,key:crypto.randomUUID()};
     busy.current=true;setSaving(true);setError('');
@@ -126,7 +126,7 @@ function NewReservationForm() {
     {confirm?<div className="rounded-lg border bg-card p-5 space-y-4">
       <h2 className="font-semibold">予約内容の確認</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-3 text-sm">
-        <dt>患者</dt><dd>{patient?.name}</dd><dt>施術メニュー</dt><dd>{menuName}</dd><dt>料金</dt><dd>{effectivePrice.toLocaleString('ja-JP')}円{price.trim()===''?'（標準料金）':''}</dd>
+        <dt>患者</dt><dd>{patient?.name}</dd><dt>施術メニュー</dt><dd>{menuName}</dd><dt>料金</dt><dd>{price.trim()===''?'未入力（通知に表示しない）':effectivePrice.toLocaleString('ja-JP')+'円'}</dd>
         <dt>日時</dt><dd>{date} {chosen&&timeLabel(chosen.start_at)}〜{chosen&&timeLabel(chosen.end_at)}（{duration}分）</dd>
         <dt>共有メモ</dt><dd className="whitespace-pre-wrap break-all">{note||'なし'}</dd><dt>院内メモ</dt><dd className="whitespace-pre-wrap break-all">{adminNote||'なし'}</dd>
       </dl>
@@ -147,7 +147,7 @@ function NewReservationForm() {
         {!defaultsReady&&<div role="status" className="text-sm">{defaultsError||"標準施術設定を読み込み中..."}{defaultsError&&<Button type="button" variant="outline" onClick={()=>setDefaultsReload(n=>n+1)}>再試行</Button>}</div>}
         <label className="block text-sm">施術メニュー<select className={fieldClass+' mt-1'} value={menu} onChange={e=>setMenu(e.target.value)}>{menus.map(m=><option key={m}>{m}</option>)}</select></label>
         {menu==='その他'&&<Input required maxLength={255} aria-label="メニュー名" value={customMenu} onChange={e=>setCustomMenu(e.target.value)}/>}
-        <div className="grid grid-cols-2 gap-3"><label className="text-sm">料金（円・任意）<Input className="mt-1" type="number" min={0} max={1000000} step={1} disabled={!defaultsReady} placeholder={defaultsReady?String(standardPrice):''} value={price} onChange={e=>setPrice(e.target.value)}/><span className="mt-1 block text-xs text-muted-foreground">未入力の場合は標準料金。無料の場合は0を入力。</span></label><label className="text-sm">施術時間<select className={fieldClass+' mt-1'} disabled={!defaultsReady} value={duration} onChange={e=>{setSlot('');setDuration(Number(e.target.value))}}>{[30,60,90,120].map(n=><option key={n} value={n}>{n}分</option>)}</select></label></div>
+        <div className="grid grid-cols-2 gap-3"><label className="text-sm">料金（円・任意）<Input className="mt-1" type="number" min={0} max={1000000} step={1} disabled={!defaultsReady} placeholder="未入力可" value={price} onChange={e=>setPrice(e.target.value)}/><span className="mt-1 block text-xs text-muted-foreground">未入力の場合は通知に料金を表示しません。院内記録には標準料金を適用します。無料の場合は0を入力。</span></label><label className="text-sm">施術時間<select className={fieldClass+' mt-1'} disabled={!defaultsReady} value={duration} onChange={e=>{setSlot('');setDuration(Number(e.target.value))}}>{[30,60,90,120].map(n=><option key={n} value={n}>{n}分</option>)}</select></label></div>
       </section>
       <section className="rounded-lg border bg-card p-5 space-y-3">
         <h2 className="font-semibold">3. 予約日時（日本時間）</h2>
