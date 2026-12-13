@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth, useClerk } from '@clerk/nextjs';
 import {
   LayoutDashboard,
+  CalendarDays,
   Users,
   FileText,
   ShoppingBag,
@@ -49,6 +50,11 @@ const navItems = [
     label: 'ダッシュボード',
     href: '/admin/dashboard',
     icon: LayoutDashboard,
+  },
+  {
+    label: '予約管理',
+    href: '/admin/reservations',
+    icon: CalendarDays,
   },
   {
     label: '患者管理',

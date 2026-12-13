@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader, SectionCard, EmptyState } from '@/components/admin';
+import { PatientReservations } from '@/components/admin/patient-reservations';
 
 type AdminPatientDetail = {
   id: string;
@@ -851,6 +852,8 @@ export default function AdminPatientDetailPage() {
           {successMessage}
         </div>
       )}
+
+      <PatientReservations key={patient.id} patientId={patient.id} />
 
       <SectionCard title="基本情報" className="mb-6">
         {isEditing ? (
