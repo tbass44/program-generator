@@ -27,7 +27,10 @@ function NewReservationForm() {
   const [patientLoading,setPatientLoading] = useState(false);
   const [menu,setMenu] = useState(menus[0]);
   const [customMenu,setCustomMenu] = useState('');
-  const [price,setPrice] = useState('4000');
+  const [price,setPrice] = useState('');
+  const [defaultsReady,setDefaultsReady] = useState(false);
+  const [defaultsError,setDefaultsError] = useState('');
+  const [defaultsReload,setDefaultsReload] = useState(0);
   const [duration,setDuration] = useState(90);
   const [slot,setSlot] = useState('');
   const [availability,setAvailability] = useState<Availability|null>(null);
@@ -43,6 +46,17 @@ function NewReservationForm() {
   const attempt = useRef<{ payload: string; key: string }|null>(null);
   const busy = useRef(false);
 
+  useEffect(()=>{
+    const c=new AbortController();
+    setDefaultsReady(false);setDefaultsError('');
+    bookingFetch<{settings:{price:number;duration_minutes:number}}>('/settings',{signal:c.signal})
+      .then(({settings})=>{
+        if(!Number.isInteger(settings.price)||settings.price<0||settings.price>1000000||![30,60,90,120].includes(settings.duration_minutes))throw Error('標準施術設定が不正です。');
+        if(!c.signal.aborted){setPrice(String(settings.price));setDuration(settings.duration_minutes);setDefaultsReady(true);}
+      })
+      .catch(e=>{if(!c.signal.aborted)setDefaultsError(e instanceof Error?e.message:'予約設定を取得できませんでした。');});
+    return ()=>c.abort();
+  },[defaultsReload]);
   useEffect(()=>{
     if(!validId(initialPatient)) return;
     const controller=new AbortController();
@@ -72,17 +86,17 @@ function NewReservationForm() {
   useEffect(()=>{
     const controller=new AbortController();
     setSlot('');setAvailability(null);setSlotError('');
-    if(!validDate(date)||date<tokyoDate()){setLoading(false);return ()=>controller.abort()}
+    if(!defaultsReady||!validDate(date)||date<tokyoDate()){setLoading(false);return ()=>controller.abort()}
     setLoading(true);
     bookingFetch<Availability>('/availability?'+new URLSearchParams({date,duration_minutes:String(duration)}),{signal:controller.signal})
       .then(data=>{if(!controller.signal.aborted)setAvailability(data)})
       .catch(e=>{if(!controller.signal.aborted)setSlotError(e instanceof Error?e.message:'空き時間を取得できませんでした。')})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
     return ()=>controller.abort();
-  },[date,duration,reload]);
+  },[date,duration,reload,defaultsReady]);
   const chosen=availability?.slots.find(s=>s.start_at===slot&&s.available);
   const menuName=(menu==='その他'?customMenu:menu).trim();
-  const valid=!!patient&&!!chosen&&menuName.length>0&&price.trim()!==''&&Number.isInteger(Number(price))&&Number(price)>=0&&Number(price)<=1000000&&!loading;
+  const valid=defaultsReady&&!!patient&&!!chosen&&menuName.length>0&&price.trim()!==''&&Number.isInteger(Number(price))&&Number(price)>=0&&Number(price)<=1000000&&!loading;
   function review(e:React.FormEvent){e.preventDefault();if(valid){setError('');setConfirm(true)}}
   async function submit(){
     if(!valid||!patient||busy.current)return;
@@ -125,9 +139,10 @@ function NewReservationForm() {
       </section>
       <section className="rounded-lg border bg-card p-5 space-y-3">
         <h2 className="font-semibold">2. 施術内容</h2>
+        {!defaultsReady&&<div role="status" className="text-sm">{defaultsError||"標準施術設定を読み込み中..."}{defaultsError&&<Button type="button" variant="outline" onClick={()=>setDefaultsReload(n=>n+1)}>再試行</Button>}</div>}
         <label className="block text-sm">施術メニュー<select className={fieldClass+' mt-1'} value={menu} onChange={e=>setMenu(e.target.value)}>{menus.map(m=><option key={m}>{m}</option>)}</select></label>
         {menu==='その他'&&<Input required maxLength={255} aria-label="メニュー名" value={customMenu} onChange={e=>setCustomMenu(e.target.value)}/>}
-        <div className="grid grid-cols-2 gap-3"><label className="text-sm">料金（円）<Input className="mt-1" type="number" required min={0} max={1000000} step={1} value={price} onChange={e=>setPrice(e.target.value)}/></label><label className="text-sm">施術時間<select className={fieldClass+' mt-1'} value={duration} onChange={e=>{setSlot('');setDuration(Number(e.target.value))}}>{[30,60,90,120].map(n=><option key={n} value={n}>{n}分</option>)}</select></label></div>
+        <div className="grid grid-cols-2 gap-3"><label className="text-sm">料金（円）<Input className="mt-1" type="number" required min={0} max={1000000} step={1} disabled={!defaultsReady} value={price} onChange={e=>setPrice(e.target.value)}/></label><label className="text-sm">施術時間<select className={fieldClass+' mt-1'} disabled={!defaultsReady} value={duration} onChange={e=>{setSlot('');setDuration(Number(e.target.value))}}>{[30,60,90,120].map(n=><option key={n} value={n}>{n}分</option>)}</select></label></div>
       </section>
       <section className="rounded-lg border bg-card p-5 space-y-3">
         <h2 className="font-semibold">3. 予約日時（日本時間）</h2>
