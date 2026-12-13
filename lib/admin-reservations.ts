@@ -10,7 +10,8 @@ export type ReservationPage = { reservations: Reservation[]; blocks: Block[]; pa
 export const statusLabels = { upcoming: '予約済み', past: '経過', canceled: 'キャンセル' };
 export const sourceLabels: Record<string,string> = { website: '公式サイト', mycare_patient: 'MyCare患者', mycare_admin: 'MyCare管理者', laravel_admin: '既存管理画面' };
 export function tokyoDate(value = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value);
+  return ['year','month','day'].map(key => parts.find(p => p.type === key)?.value).join('-');
 }
 export function dateKey(value: string) { return tokyoDate(new Date(value.includes('T') ? value : value.replace(' ', 'T') + '+09:00')); }
 export function timeLabel(value: string) {
@@ -22,3 +23,7 @@ export async function bookingFetch<T>(path: string, init?: RequestInit): Promise
   if (!response.ok) throw new Error(data.error || '予約情報を取得できませんでした。');
   return data as T;
 }
+
+export type BookingSlot = { start_at: string; end_at: string; available: boolean };
+export type Availability = { date: string; closed: boolean; slots: BookingSlot[] };
+export type BookingFields = { menu: string; price: number; start_at: string; duration_minutes: number; booking_note: string | null; admin_note: string | null };
