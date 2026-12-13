@@ -29,4 +29,4 @@ export async function bookingFetch<T>(path: string, init?: RequestInit): Promise
 
 export type BookingSlot = { start_at: string; end_at: string; available: boolean };
 export type Availability = { date: string; closed: boolean; slots: BookingSlot[] };
-export type BookingFields = { menu: string; price: number; start_at: string; duration_minutes: number; booking_note: string | null; admin_note: string | null };
+export type BookingFields = { menu: string; price: number | null; start_at: string; duration_minutes: number; booking_note: string | null; admin_note: string | null };
