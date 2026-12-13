@@ -59,7 +59,7 @@ export default function ReservationsPage() {
   }
   const dateTitle = view==='month'||view==='list'?format(parseISO(anchor),'yyyy年M月'):range.from+' ～ '+range.to;
   return <div>
-    <PageHeader title="予約管理" description="施術予約・予約枠を一元管理" actions={<Link href="/admin/reservations/new"><Button><Plus className="mr-2 h-4 w-4"/>新規予約</Button></Link>}/>
+    <PageHeader title="予約管理" description="施術予約・予約枠を一元管理" actions={<div className="flex flex-wrap gap-2"><Link href="/admin/reservations/settings"><Button variant="outline">予約設定</Button></Link><Link href="/admin/reservations/new"><Button><Plus className="mr-2 h-4 w-4"/>新規予約</Button></Link></div>}/>
     <div className="rounded-lg border bg-card p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
