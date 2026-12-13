@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { ReservationPatientLink } from '@/components/admin/reservation-patient-link';
 import { PageHeader } from '@/components/admin';
 import { bookingFetch, dateKey, timeLabel, statusLabels, sourceLabels, type Reservation } from '@/lib/admin-reservations';
 
@@ -37,6 +38,7 @@ export default function ReservationDetail({params}:{params:{id:string}}) {
           {item.canceled_date&&<><dt>キャンセル日時</dt><dd>{dateKey(item.canceled_date)} {timeLabel(item.canceled_date)}</dd></>}
         </dl>
       </section>)}
+      {rows.length>0&&rows.every(r=>!r.patient_id)&&<ReservationPatientLink key={id} id={id} name={rows[0].patient_name} onLinked={()=>setReload(n=>n+1)}/>}
     </>}
   </div>;
 }
