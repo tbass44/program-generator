@@ -512,7 +512,7 @@ export default function ProductSupportPage() {
         setItems(data.productSupport ?? []);
         setCategoryReasons(data.categoryReasons ?? {});
         const savedOrder = (data.categoryOrder ?? []).filter(key => defaultCategoryOrder.includes(key));
-        setCategoryOrder([...new Set([...savedOrder, ...defaultCategoryOrder])]);
+        setCategoryOrder(Array.from(new Set([...savedOrder, ...defaultCategoryOrder])));
         setStatusMessage('商品サポート情報を取得しました。');
       } catch (error) {
         console.error(error);
