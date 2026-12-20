@@ -155,6 +155,7 @@ const categoryLabels: Record<string, string> = {
   nutrition: '栄養療法',
   exercise: '運動療法',
   skincare: 'スキンケア',
+  other: 'その他',
 };
 
 function getTodayDateString() {
