@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@supabase/supabase-js';
 
-type ProductCategoryDb = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare';
-type ProductCategoryLabel = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア';
+type ProductCategoryDb = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare' | 'other';
+type ProductCategoryLabel = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア' | 'その他';
 
 type RentalStatusDb = 'rental_requested' | 'renting' | 'rental_returned';
 type RentalStatusLabel = 'レンタル希望' | 'レンタル中' | 'レンタル終了';
@@ -155,6 +155,8 @@ function toLabelCategory(category: ProductCategoryDb): ProductCategoryLabel {
       return '運動療法';
     case 'skincare':
       return 'スキンケア';
+    case 'other':
+      return 'その他';
   }
 }
 
