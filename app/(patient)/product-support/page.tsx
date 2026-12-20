@@ -76,8 +76,8 @@ type ProductSupportResponse = {
   detail?: unknown;
 };
 
-type CategoryKey = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare';
-const defaultCategoryOrder: CategoryKey[] = ['physical_sleep', 'exercise', 'nutrition', 'skincare'];
+type CategoryKey = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare' | 'other';
+const defaultCategoryOrder: CategoryKey[] = ['physical_sleep', 'exercise', 'nutrition', 'skincare', 'other'];
 
 const categoryMeta: Record<
   CategoryKey,
@@ -111,6 +111,12 @@ const categoryMeta: Record<
     icon: Sparkles,
     iconClassName: 'text-pink-700',
     iconWrapClassName: 'bg-pink-100',
+  },
+  other: {
+    label: 'その他',
+    icon: ShoppingBag,
+    iconClassName: 'text-gray-700',
+    iconWrapClassName: 'bg-gray-100',
   },
 };
 
@@ -505,7 +511,8 @@ export default function ProductSupportPage() {
         setPatientName(data.patient?.name ?? data.debug?.patientName ?? null);
         setItems(data.productSupport ?? []);
         setCategoryReasons(data.categoryReasons ?? {});
-        if (data.categoryOrder && data.categoryOrder.length === 4) setCategoryOrder(data.categoryOrder);
+        const savedOrder = (data.categoryOrder ?? []).filter(key => defaultCategoryOrder.includes(key));
+        setCategoryOrder(Array.from(new Set([...savedOrder, ...defaultCategoryOrder])));
         setStatusMessage('商品サポート情報を取得しました。');
       } catch (error) {
         console.error(error);

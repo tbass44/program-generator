@@ -2,7 +2,7 @@
 
 import type { SupportStatus } from './SupportCategoryCard';
 
-export type ProductCategory = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア';
+export type ProductCategory = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア' | 'その他';
 export type ProductMasterStatus = '有効' | '無効';
 
 export interface ProductMaster {
@@ -36,6 +36,7 @@ export const productCategories: ProductCategory[] = [
   '栄養療法',
   '運動療法',
   'スキンケア',
+  'その他',
 ];
 
 export const productStatusOptions: ProductMasterStatus[] = ['有効', '無効'];

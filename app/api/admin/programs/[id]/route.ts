@@ -286,7 +286,7 @@ export async function PATCH(
     const body = (await request.json()) as UpdateProgramBody;
 
     if (body.categoryReasons !== undefined) {
-      const keys = ['physical_sleep', 'exercise', 'nutrition', 'skincare'];
+      const keys = ['physical_sleep', 'exercise', 'nutrition', 'skincare', 'other'];
       const input = body.categoryReasons;
       if (!input || typeof input !== 'object' || Array.isArray(input)) {
         return NextResponse.json({ error: 'Invalid category reasons' }, { status: 400 });
@@ -308,11 +308,12 @@ export async function PATCH(
     }
 
     if (body.categoryOrder !== undefined) {
-      const validCategories = ['physical_sleep', 'exercise', 'nutrition', 'skincare'];
+      const validCategories = ['physical_sleep', 'exercise', 'nutrition', 'skincare', 'other'];
       const order = body.categoryOrder;
-      if (!Array.isArray(order) || order.length !== 4
+      if (!Array.isArray(order) || (order.length !== 4 && order.length !== 5)
         || order.some((v) => typeof v !== 'string' || !validCategories.includes(v))
-        || new Set(order).size !== 4) {
+        || new Set(order).size !== order.length
+        || (order.length === 4 && order.includes('other'))) {
         return NextResponse.json({ error: 'Invalid category order' }, { status: 400 });
       }
       const { data: program, error } = await adminResult.supabaseAdmin

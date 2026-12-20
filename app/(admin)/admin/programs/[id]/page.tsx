@@ -217,11 +217,14 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
     exercise: '運動',
     nutrition: '栄養',
     skincare: 'スキンケア',
+    other: 'その他',
   };
+
+  const categoryOrder = Array.from(new Set([...(program?.product_category_order ?? []).filter(category => category in categoryLabels), ...Object.keys(categoryLabels)]));
 
   const moveProductCategory = async (index: number, step: number) => {
     if (!program || savingCategoryOrder) return;
-    const current = program.product_category_order || ['physical_sleep', 'exercise', 'nutrition', 'skincare'];
+    const current = categoryOrder;
     const nextIndex = index + step;
     if (nextIndex < 0 || nextIndex >= current.length) return;
     const order = [...current];
@@ -606,7 +609,7 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
             <p className="mb-2 text-sm font-semibold">患者画面のジャンル表示順</p>
             <p className="mb-3 text-xs text-muted-foreground">この改善プログラムの商品提案に適用されます。上下ボタンで入れ替えられます。</p>
             <div className="flex flex-wrap gap-2">
-              {(program.product_category_order || ['physical_sleep','exercise','nutrition','skincare']).map((category, index, order) => (
+              {categoryOrder.map((category, index, order) => (
                 <div key={category} className="flex items-center gap-1 rounded-md border bg-white p-1">
                   <span className="px-2 text-sm">{index + 1}. {categoryLabels[category] || category}</span>
                   <Button variant="outline" size="sm" aria-label={`${categoryLabels[category]}を上へ`}
@@ -619,15 +622,15 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
           </div>
           <div className="rounded-lg border bg-muted/20 p-4 space-y-3">
             <h3 className="text-sm font-semibold">ジャンル別の提案理由</h3>
-            <p className="text-xs text-muted-foreground">各療法が患者さんに必要な理由を記載します。商品を追加しても理由の再入力は不要です。</p>
-            {(program.product_category_order || ['physical_sleep','exercise','nutrition','skincare']).map(category => (
+            <p className="text-xs text-muted-foreground">各カテゴリーが患者さんに必要な理由を記載します。商品を追加しても理由の再入力は不要です。</p>
+            {categoryOrder.map(category => (
               <div key={category}>
                 <label htmlFor={`reason-${category}`} className="text-sm font-medium">{categoryLabels[category] || category}</label>
                 <Textarea id={`reason-${category}`} className="mt-1 min-h-[90px]"
                   value={categoryReasons[category] ?? ''} maxLength={3000}
                   disabled={savingCategoryReasons}
                   onChange={event => setCategoryReasons(prev => ({ ...prev, [category]: event.target.value }))}
-                  placeholder="この療法を提案する理由" />
+                  placeholder="このカテゴリーを提案する理由" />
               </div>
             ))}
             <Button onClick={saveCategoryReasons} disabled={savingCategoryReasons}>
