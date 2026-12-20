@@ -14,6 +14,7 @@ const categories = [
   { key: 'nutrition', label: '栄養' },
   { key: 'exercise', label: '運動' },
   { key: 'skincare', label: 'スキンケア' },
+  { key: 'other', label: 'その他' },
 ];
 const label = (key: string) => categories.find(c => c.key === key)?.label ?? 'その他';
 const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase('ja-JP').trim();
