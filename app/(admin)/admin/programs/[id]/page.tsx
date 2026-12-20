@@ -220,7 +220,7 @@ export default function AdminProgramDetailPage({ params }: { params: { id: strin
     other: 'その他',
   };
 
-  const categoryOrder = [...new Set([...(program?.product_category_order ?? []).filter(category => category in categoryLabels), ...Object.keys(categoryLabels)])];
+  const categoryOrder = Array.from(new Set([...(program?.product_category_order ?? []).filter(category => category in categoryLabels), ...Object.keys(categoryLabels)]));
 
   const moveProductCategory = async (index: number, step: number) => {
     if (!program || savingCategoryOrder) return;
