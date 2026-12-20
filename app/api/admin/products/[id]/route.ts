@@ -7,13 +7,13 @@ import { createClient } from '@supabase/supabase-js';
  * 商品管理APIで使うUI表示用カテゴリ。
  * 管理画面では日本語で扱い、DB保存時だけ英語enumへ変換する。
  */
-type ProductCategoryLabel = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア';
+type ProductCategoryLabel = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア' | 'その他';
 
 /**
  * products.category のDB保存値。
  * supabase/schema.sql の product_category enum と合わせる。
  */
-type ProductCategoryDb = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare';
+type ProductCategoryDb = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare' | 'other';
 
 /**
  * 商品マスタのUI表示用ステータス。
@@ -168,6 +168,8 @@ function toDbCategory(category: unknown): ProductCategoryDb | null {
       return 'exercise';
     case 'スキンケア':
       return 'skincare';
+    case 'その他':
+      return 'other';
     default:
       return null;
   }
@@ -186,6 +188,8 @@ function toLabelCategory(category: ProductCategoryDb): ProductCategoryLabel {
       return '運動療法';
     case 'skincare':
       return 'スキンケア';
+    case 'other':
+      return 'その他';
   }
 }
 
