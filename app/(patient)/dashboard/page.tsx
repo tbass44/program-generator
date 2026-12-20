@@ -287,7 +287,7 @@ export default function DashboardPage() {
 
   const supportCategories = useMemo(() => {
     const items = [...recommendations, ...rentals.filter(item => item.status !== 'rental_returned')];
-    const order = [...new Set([...(currentProgram?.categoryOrder ?? []), 'physical_sleep', 'exercise', 'nutrition', 'skincare', 'other'])];
+    const order = Array.from(new Set([...(currentProgram?.categoryOrder ?? []), 'physical_sleep', 'exercise', 'nutrition', 'skincare', 'other']));
     return order.filter(isSupportCategoryKey).map(category => ({
       category,
       items: items.filter(item => (item.product?.category ?? item.category) === category),
