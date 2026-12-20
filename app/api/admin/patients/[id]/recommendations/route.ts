@@ -5,12 +5,12 @@ import { createClient } from '@supabase/supabase-js';
 /**
  * products.category / patient_product_recommendations.category のDB保存値。
  */
-type ProductCategoryDb = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare';
+type ProductCategoryDb = 'physical_sleep' | 'nutrition' | 'exercise' | 'skincare' | 'other';
 
 /**
  * 管理画面で表示する商品カテゴリ。
  */
-type ProductCategoryLabel = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア';
+type ProductCategoryLabel = '物理療法（睡眠）' | '栄養療法' | '運動療法' | 'スキンケア' | 'その他';
 
 /**
  * patient_product_recommendations.status のDB保存値。
@@ -146,6 +146,8 @@ function toLabelCategory(category: ProductCategoryDb): ProductCategoryLabel {
       return '運動療法';
     case 'skincare':
       return 'スキンケア';
+    case 'other':
+      return 'その他';
   }
 }
 
