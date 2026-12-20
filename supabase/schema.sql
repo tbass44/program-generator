@@ -65,7 +65,8 @@ do $$ begin
     'physical_sleep', -- 物理療法（睡眠）
     'nutrition',      -- 栄養療法
     'exercise',       -- 運動療法
-    'skincare'        -- スキンケア
+    'skincare',       -- スキンケア
+    'other'           -- その他
   );
 exception
   when duplicate_object then null;
