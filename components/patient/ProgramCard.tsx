@@ -3,6 +3,7 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { ChevronRight, Clock, Calendar } from 'lucide-react';
 import Link from 'next/link';
+import { normalizeProgramText } from '@/lib/normalize-program-text';
 
 interface ProgramCardProps {
   id: string;
@@ -18,6 +19,8 @@ function preview(text: string, limit?: number) {
 }
 
 export function ProgramCard({ id, title, shortTerm, longTerm, previewChars }: ProgramCardProps) {
+  const shortText = normalizeProgramText(shortTerm);
+  const longText = normalizeProgramText(longTerm);
   return (
     <Link href={`/programs/${id}`}>
       <Card className="hover:shadow-md transition-shadow cursor-pointer border-teal-200 bg-gradient-to-br from-teal-50 to-white">
@@ -32,7 +35,7 @@ export function ProgramCard({ id, title, shortTerm, longTerm, previewChars }: Pr
               <Clock className="h-4 w-4 text-teal-600 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="text-xs text-gray-500">短期プログラム（3カ月）</p>
-                <p className="text-sm text-gray-700">{preview(shortTerm, previewChars)}</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap break-words">{preview(shortText, previewChars)}</p>
               </div>
             </div>
 
@@ -40,11 +43,11 @@ export function ProgramCard({ id, title, shortTerm, longTerm, previewChars }: Pr
               <Calendar className="h-4 w-4 text-teal-600 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="text-xs text-gray-500">長期プログラム</p>
-                <p className="text-sm text-gray-700">{preview(longTerm, previewChars)}</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap break-words">{preview(longText, previewChars)}</p>
               </div>
             </div>
           </div>
-          {previewChars && (shortTerm.length > previewChars || longTerm.length > previewChars) && (
+          {previewChars && (shortText.length > previewChars || longText.length > previewChars) && (
             <p className="mt-4 text-right text-sm font-medium text-teal-700">
               プログラムの全文を見る
             </p>
