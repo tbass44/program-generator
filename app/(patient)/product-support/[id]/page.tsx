@@ -39,6 +39,7 @@ type PdfDocument = {
 
 type ProductSupportDetailItem = {
   id: string;
+  is_catalog?: boolean;
   patient_id: string;
   program_id: string | null;
   product_id: string | null;
@@ -75,6 +76,7 @@ const statusLabels: Record<string, string> = {
   rental_requested: 'レンタル希望',
   renting: 'レンタル中',
   rental_returned: 'レンタル終了',
+  catalog: '商品情報',
 };
 
 const categoryLabels: Record<string, string> = {
@@ -380,7 +382,7 @@ export default function ProductSupportDetailPage() {
         </Link>
         <h1 className="text-xl font-bold text-gray-900">商品詳細</h1>
         <p className="text-sm text-gray-500">
-          {patientName ? `${patientName}さんへの提案内容` : '提案商品の詳細'}
+          {item?.is_catalog ? 'MyCare商品情報' : patientName ? `${patientName}さんへの提案内容` : '提案商品の詳細'}
         </p>
         <Button type="button" size="sm" variant="outline" className="mt-3"
           disabled={isLoading || isRequestingPurchase}
@@ -563,14 +565,20 @@ export default function ProductSupportDetailPage() {
 
           <Card>
             <CardContent className="p-4 text-sm text-gray-600">
-              <div className="flex items-center gap-2 text-gray-700">
-                <Calendar className="h-4 w-4" />
-                <span>提案日: {formatDate(item.created_at)}</span>
-              </div>
-              <div className="mt-2 flex items-center gap-2 text-gray-700">
-                <Calendar className="h-4 w-4" />
-                <span>更新日: {formatDate(item.updated_at)}</span>
-              </div>
+              {item.is_catalog ? (
+                <p>MyCareの商品情報です。</p>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 text-gray-700">
+                    <Calendar className="h-4 w-4" />
+                    <span>提案日: {formatDate(item.created_at)}</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 text-gray-700">
+                    <Calendar className="h-4 w-4" />
+                    <span>更新日: {formatDate(item.updated_at)}</span>
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>
