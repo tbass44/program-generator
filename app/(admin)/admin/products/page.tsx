@@ -1,10 +1,12 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Images, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
 import {
   Select,
   SelectContent,
@@ -40,6 +42,46 @@ type ProductsResponse = {
 function formatApiError(status: number, data: ProductsResponse) {
   const detail = typeof data.detail === 'string' ? ` / detail: ${data.detail}` : '';
   return `商品一覧を取得できませんでした（HTTP ${status} / error: ${data.error ?? 'unknown'}${detail}）`;
+}
+
+function InventoryEditor({ product, onSaved }: { product: ProductMaster; onSaved: (id: string, count: number) => void }) {
+  const [draft, setDraft] = useState(String(product.inventoryCount));
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+  const count = Number(draft);
+  const valid = /^\d+$/.test(draft) && Number.isInteger(count) && count <= 2147483647;
+  async function save() {
+    if (!valid || count === product.inventoryCount || busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    try {
+      const response = await fetch('/api/admin/products/' + encodeURIComponent(product.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inventoryCount: count, expectedInventoryCount: product.inventoryCount }),
+      });
+      const data = await response.json();
+      if (response.status === 409) {
+        toast.error('在庫数が変更されています。ページを再読み込みしてください。');
+        return;
+      }
+      if (!response.ok || data.inventoryCount !== count) throw new Error('Inventory update failed');
+      onSaved(product.id, count);
+      setDraft(String(count));
+      toast.success(product.name + 'の在庫数を更新しました');
+    } catch {
+      toast.error('在庫数を更新できませんでした。再読み込みして確認してください。');
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+  return <div className="flex items-center gap-2 min-w-[140px]">
+    <Input aria-label={product.name + 'の在庫数'} type="number" min={0} max={2147483647} step={1}
+      className="w-20" value={draft} disabled={saving} onChange={e => setDraft(e.target.value)} />
+    <Button type="button" size="sm" variant="outline" disabled={saving || !valid || count === product.inventoryCount}
+      onClick={() => void save()}>{saving ? '保存中' : '保存'}</Button>
+  </div>;
 }
 
 export default function AdminProductsPage() {
@@ -228,7 +270,9 @@ export default function AdminProductsPage() {
                 <TableCell className="max-w-[220px] truncate">{product.description || '-'}</TableCell>
                 <TableCell className="max-w-[180px] truncate">{product.concerns || '-'}</TableCell>
                 <TableCell>¥{product.price.toLocaleString()}</TableCell>
-                <TableCell>{product.inventoryCount.toLocaleString()}</TableCell>
+                <TableCell><InventoryEditor product={product} onSaved={(id, count) =>
+                  setProducts(current => current.map(item => item.id === id ? { ...item, inventoryCount: count } : item))
+                } /></TableCell>
                 <TableCell>
                   {product.url ? (
                     <a
