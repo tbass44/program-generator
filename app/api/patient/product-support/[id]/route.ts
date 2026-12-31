@@ -198,6 +198,55 @@ export async function POST(
     }
 
     if (!recommendation) {
+      // Product IDs also resolve to a shared catalog detail so visit follow-up
+      // links work for any authenticated MyCare patient account.
+      const { data: catalogProduct, error: catalogProductError } = await supabaseAdmin
+        .from('products')
+        .select('id, name, category, description, price, product_url, pdf_url, thumbnail_url')
+        .eq('id', params.id)
+        .eq('status', 'active')
+        .maybeSingle<ProductRow>();
+
+      if (catalogProductError) {
+        return NextResponse.json(
+          { error: 'Failed to fetch catalog product', detail: catalogProductError.message },
+          { status: 500 }
+        );
+      }
+
+      if (catalogProduct) {
+        const { data: documents, error: documentsError } = await supabaseAdmin
+          .from('product_pdf_documents')
+          .select('id, title, pdf_url, created_at')
+          .eq('product_id', catalogProduct.id)
+          .order('created_at', { ascending: true });
+
+        if (documentsError) {
+          return NextResponse.json({ error: 'Failed to fetch PDF documents' }, { status: 500 });
+        }
+
+        return NextResponse.json({
+          patient,
+          item: {
+            id: catalogProduct.id,
+            is_catalog: true,
+            patient_id: patient.id,
+            program_id: null,
+            product_id: catalogProduct.id,
+            category: catalogProduct.category,
+            reason: null,
+            usage_guidance: null,
+            status: 'catalog',
+            purchase_request_reviewed_at: null,
+            created_at: '',
+            updated_at: '',
+            product: catalogProduct,
+            pdfDocuments: documents ?? [],
+            program: null,
+          },
+        });
+      }
+
       return NextResponse.json(
         {
           error: 'Product support detail not found',
