@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Images, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -88,7 +88,19 @@ export default function AdminProductsPage() {
     return true;
   });
 
-  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const collator = new Intl.Collator('ja-JP', { numeric: true, sensitivity: 'base' });
+  const categoryOrder: readonly string[] = productCategories;
+  const rank = (category: string) => {
+    const index = categoryOrder.indexOf(category);
+    return index < 0 ? categoryOrder.length : index;
+  };
+  const sortedProducts = [...filteredProducts].sort((a, b) =>
+    rank(a.category) - rank(b.category) ||
+    collator.compare(a.category, b.category) ||
+    collator.compare(a.name.normalize('NFKC'), b.name.normalize('NFKC')) ||
+    String(a.id).localeCompare(String(b.id))
+  );
+  const visibleProducts = sortedProducts.slice(0, visibleCount);
   const hasMoreProducts = visibleCount < filteredProducts.length;
 
   return (
@@ -199,8 +211,16 @@ export default function AdminProductsPage() {
               </TableRow>
             )}
 
-            {!isLoading && visibleProducts.map((product) => (
-              <TableRow key={product.id}>
+            {!isLoading && visibleProducts.map((product, index) => (
+              <Fragment key={product.id}>
+              {(index === 0 || visibleProducts[index - 1].category !== product.category) && (
+                <TableRow className="bg-muted/60 hover:bg-muted/60">
+                  <TableCell colSpan={9} className="font-semibold">
+                    {product.category || '未分類'}（{sortedProducts.filter(p => p.category === product.category).length}件）
+                  </TableCell>
+                </TableRow>
+              )}
+              <TableRow>
                 <TableCell className="font-medium">{product.name}</TableCell>
                 <TableCell>
                   <Badge variant="secondary">{product.category}</Badge>
@@ -236,6 +256,7 @@ export default function AdminProductsPage() {
                   </Link>
                 </TableCell>
               </TableRow>
+              </Fragment>
             ))}
           </TableBody>
         </Table>
