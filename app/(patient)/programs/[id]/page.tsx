@@ -1,5 +1,7 @@
 'use client';
 
+import { normalizeProgramText } from '@/lib/normalize-program-text';
+
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
@@ -179,7 +181,7 @@ export default function ProgramDetailPage() {
             <CardContent className="p-5">
               <h2 className="font-semibold text-gray-900 mb-3">状態まとめ</h2>
               <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                {program.summary || '状態まとめは未登録です。'}
+                {normalizeProgramText(program.summary || '状態まとめは未登録です。')}
               </p>
             </CardContent>
           </Card>
@@ -191,7 +193,7 @@ export default function ProgramDetailPage() {
                 <h2 className="font-semibold text-gray-900">短期プログラム</h2>
               </div>
               <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                {program.short_term_program || '短期プログラムは未登録です。'}
+                {normalizeProgramText(program.short_term_program || '短期プログラムは未登録です。')}
               </p>
             </CardContent>
           </Card>
@@ -203,7 +205,7 @@ export default function ProgramDetailPage() {
                 <h2 className="font-semibold text-gray-900">長期プログラム</h2>
               </div>
               <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                {program.long_term_program || '長期プログラムは未登録です。'}
+                {normalizeProgramText(program.long_term_program || '長期プログラムは未登録です。')}
               </p>
             </CardContent>
           </Card>
@@ -216,7 +218,7 @@ export default function ProgramDetailPage() {
                   <h2 className="font-semibold text-gray-900">全体メモ</h2>
                 </div>
                 <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                  {program.program_text}
+                  {normalizeProgramText(program.program_text)}
                 </p>
               </CardContent>
             </Card>
