@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader, SectionCard, EmptyState } from '@/components/admin';
 import { PatientReservations } from '@/components/admin/patient-reservations';
+import { PatientMessage } from '@/components/patient/PatientMessage';
 
 type AdminPatientDetail = {
   id: string;
@@ -1315,9 +1316,11 @@ export default function AdminPatientDetailPage() {
                             {visit.note || '施術メモは未入力です。'}
                           </p>
                           <p className="mt-2 text-sm font-medium">患者向け施術後フォロー</p>
-                          <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                            {visit.patientMessage || '未登録（患者側にはフォロー文を表示しません）'}
-                          </p>
+                          {visit.patientMessage ? (
+                            <PatientMessage text={visit.patientMessage} className="text-sm text-muted-foreground" />
+                          ) : (
+                            <p className="text-sm text-muted-foreground">未登録（患者側にはフォロー文を表示しません）</p>
+                          )}
                           {visit.postureAnalysisUrl && (
                             <a href={visit.postureAnalysisUrl} target="_blank" rel="noopener noreferrer"
                               className="mt-2 inline-block text-sm text-teal-700 underline">
