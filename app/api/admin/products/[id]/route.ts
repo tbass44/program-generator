@@ -401,6 +401,30 @@ export async function PATCH(
     const parsed = await readProductBody(request);
     const body = parsed.body as UpdateProductBody;
 
+    // Inline stock edits must not overwrite any other product fields.
+    if (request.headers.get('content-type')?.toLowerCase().startsWith('application/json')
+        && body && Object.keys(body).sort().join(',') === 'expectedInventoryCount,inventoryCount') {
+      const origin = request.headers.get('origin');
+      if (origin && origin !== new URL(request.url).origin) {
+        return NextResponse.json({ error: 'Invalid origin' }, { status: 403 });
+      }
+      const { inventoryCount, expectedInventoryCount } = body as UpdateProductBody & { expectedInventoryCount?: unknown };
+      const valid = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 2147483647;
+      if (!valid(inventoryCount) || !valid(expectedInventoryCount)) {
+        return NextResponse.json({ error: 'Invalid inventory count' }, { status: 400 });
+      }
+      const { data: updated, error } = await adminResult.supabaseAdmin
+        .from('products')
+        .update({ inventory_count: inventoryCount, updated_at: new Date().toISOString() })
+        .eq('id', productId)
+        .eq('inventory_count', expectedInventoryCount)
+        .select('id, inventory_count')
+        .maybeSingle<{ id: string; inventory_count: number }>();
+      if (error) return NextResponse.json({ error: 'Failed to update inventory' }, { status: 500 });
+      if (!updated) return NextResponse.json({ error: 'Inventory changed or product not found' }, { status: 409 });
+      return NextResponse.json({ inventoryCount: updated.inventory_count });
+    }
+
     const name = normalizeRequiredText(body.name);
     const category = toDbCategory(body.category);
     const status = toDbStatus(body.status);
