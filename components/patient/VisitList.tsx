@@ -2,6 +2,7 @@
 
 import { ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { PatientMessage } from '@/components/patient/PatientMessage';
 
 interface VisitItem {
   id: string;
@@ -38,7 +39,7 @@ export function VisitList({ visits }: VisitListProps) {
           <Card key={visit.id} className="border-gray-200">
             <CardContent className="p-4">
               <p className="mb-1 text-xs text-gray-500">{visit.date}</p>
-              <p className="whitespace-pre-wrap text-sm text-gray-700">{visit.memo}</p>
+              <PatientMessage text={visit.memo} className="text-sm text-gray-700" />
               {shareUrl && (
                 <div className="mt-3">
                   <a href={shareUrl} target="_blank" rel="noopener noreferrer"
